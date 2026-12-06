@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { backend } from '../lib/backend'
 import { STORE_ID } from '../lib/config'
+import { visibleSections } from '../lib/sections'
 import { useAuth } from './AuthContext'
 
 const StoreCtx = createContext(null)
@@ -39,7 +40,7 @@ export function StoreProvider({ children }) {
     }
   }, [user?.uid])
 
-  const activeSections = sections.filter((s) => s.active)
+  const activeSections = visibleSections(sections)
 
   return (
     <StoreCtx.Provider

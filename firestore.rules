@@ -77,7 +77,9 @@ service cloud.firestore {
           && str(request.resource.data.name, 1, 40)
           && request.resource.data.order is number
           && request.resource.data.active is bool
-          && request.resource.data.keys().hasOnly(['name', 'emoji', 'order', 'active', 'updatedAt']);
+          && (!('parentId' in request.resource.data) || request.resource.data.parentId == null
+              || (str(request.resource.data.parentId, 1, 60) && request.resource.data.parentId != sectionId))
+          && request.resource.data.keys().hasOnly(['name', 'emoji', 'order', 'active', 'parentId', 'updatedAt']);
         allow delete: if canEditCatalog(storeId);
       }
 

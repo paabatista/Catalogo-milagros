@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
 import { friendlyError, money, splitList } from '../../lib/format'
 import { COST_CURRENCIES, rateTo } from '../../lib/rates'
+import { flattenTree } from '../../lib/sections'
 import { useAdmin } from './adminContext'
 
 const EMPTY = {
@@ -251,12 +252,22 @@ export default function ProductForm() {
                 Crea secciones primero en <Link to="/admin/secciones">Secciones</Link>.
               </p>
             ) : (
-              <div className="row" style={{ gap: 8 }}>
-                {sections.map((s) => (
-                  <button type="button" key={s.id} className={`chip chip-option ${form.sectionIds.includes(s.id) ? 'active' : ''}`} onClick={() => toggleSection(s.id)}>
-                    {s.emoji} {s.name}
-                  </button>
+              <div className="stack section-picker" style={{ gap: 6 }}>
+                {flattenTree(sections).map((s) => (
+                  <div key={s.id} style={{ paddingLeft: s.depth * 22 }}>
+                    <button
+                      type="button"
+                      className={`chip chip-option ${form.sectionIds.includes(s.id) ? 'active' : ''} ${s.depth ? 'chip-sub' : ''}`}
+                      onClick={() => toggleSection(s.id)}
+                    >
+                      {s.depth ? '↳ ' : ''}
+                      {s.emoji} {s.name}
+                    </button>
+                  </div>
                 ))}
+                <p className="small muted" style={{ margin: '4px 0 0' }}>
+                  Si eliges una subcategoría, el producto también aparece en las secciones de arriba.
+                </p>
               </div>
             )}
           </div>

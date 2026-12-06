@@ -4,6 +4,7 @@ import { Empty, Loader, ProductStatusBadge, Switch } from '../../components/ui'
 import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
 import { friendlyError, money, normalize } from '../../lib/format'
+import { flattenTree, pathLabel, productInSection } from '../../lib/sections'
 import { useAdmin } from './adminContext'
 
 export default function Products() {
@@ -22,10 +23,10 @@ export default function Products() {
     const nq = normalize(q)
     return (products || []).filter((p) => {
       if (filter === 'ocultos' && p.active) return false
-      if (filter && filter !== 'ocultos' && !p.sectionIds?.includes(filter)) return false
+      if (filter && filter !== 'ocultos' && !productInSection(p, sections, filter)) return false
       return !nq || normalize(p.name).includes(nq)
     })
-  }, [products, q, filter])
+  }, [products, q, filter, sections])
 
   const patch = (p, data) =>
     backend
@@ -56,8 +57,10 @@ export default function Products() {
         </label>
         <select className="select" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">Todas las secciones</option>
-          {sections.map((s) => (
+          {flattenTree(sections).map((s) => (
             <option key={s.id} value={s.id}>
+              {'\u00a0\u00a0\u00a0'.repeat(s.depth)}
+              {s.depth ? '↳ ' : ''}
               {s.emoji} {s.name}
             </option>
           ))}
@@ -100,7 +103,7 @@ export default function Products() {
                     <div className="muted small">
                       {sections
                         .filter((s) => p.sectionIds?.includes(s.id))
-                        .map((s) => s.name)
+                        .map((s) => pathLabel(sections, s.id))
                         .join(' · ')}
                     </div>
                   </td>

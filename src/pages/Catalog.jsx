@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { Empty } from '../components/ui'
@@ -7,6 +7,7 @@ import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { friendlyError, normalize } from '../lib/format'
+import { childrenOf, pathOf, productInSection } from '../lib/sections'
 
 export default function Catalog() {
   const { store, storeId, sections, products, loadingProducts, loadingStore, error } = useStore()
@@ -17,13 +18,22 @@ export default function Catalog() {
   const [sort, setSort] = useState('nuevo')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const section = params.get('s') || ''
+  const path = section && section !== 'ofertas' ? pathOf(sections, section) : []
+
+  // En celular, que cada fila de secciones deslice hasta la ficha elegida
+  useEffect(() => {
+    document.querySelectorAll('.chips').forEach((row) => {
+      const chip = row.querySelector('.chip.active')
+      if (chip && row.scrollWidth > row.clientWidth) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
+    })
+  }, [section, sections])
 
   const filtered = useMemo(() => {
     const nq = normalize(q)
     let list = products.filter((p) => {
       if (section === 'ofertas') {
         if (!(p.comparePrice > p.price)) return false
-      } else if (section && !p.sectionIds?.includes(section)) return false
+      } else if (section && !productInSection(p, sections, section)) return false
       if (onlyAvailable && p.status !== 'disponible') return false
       if (nq && !normalize(`${p.name} ${p.description} ${(p.tags || []).join(' ')} ${(p.colors || []).join(' ')}`).includes(nq)) return false
       return true
@@ -32,7 +42,7 @@ export default function Catalog() {
     if (sort === 'precio-desc') list = [...list].sort((a, b) => b.price - a.price)
     if (sort === 'destacados') list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0))
     return list
-  }, [products, section, q, sort, onlyAvailable])
+  }, [products, section, q, sort, onlyAvailable, sections])
 
   const featured = products.filter((p) => p.featured).slice(0, 1)[0]
   const hasSales = products.some((p) => p.comparePrice > p.price)
@@ -117,12 +127,31 @@ export default function Catalog() {
             🏷️ Ofertas
           </button>
         )}
-        {sections.map((s) => (
-          <button key={s.id} className={`chip ${section === s.id ? 'active' : ''}`} onClick={() => setParams({ s: s.id })}>
+        {childrenOf(sections, null).map((s) => (
+          <button key={s.id} className={`chip ${path[0]?.id === s.id ? 'active' : ''}`} onClick={() => setParams({ s: s.id })}>
             {s.emoji} {s.name}
           </button>
         ))}
       </div>
+
+      {/* Subcategorías: una fila por cada nivel elegido */}
+      {path.map((node) => {
+        const kids = childrenOf(sections, node.id)
+        if (!kids.length) return null
+        const chosen = path.find((x) => x.parentId === node.id)
+        return (
+          <div key={node.id} className="chips chips-sub" role="tablist" aria-label={`Subcategorías de ${node.name}`}>
+            <button className={`chip chip-sm ${!chosen ? 'active' : ''}`} onClick={() => setParams({ s: node.id })}>
+              Todo {node.name}
+            </button>
+            {kids.map((k) => (
+              <button key={k.id} className={`chip chip-sm ${chosen?.id === k.id ? 'active' : ''}`} onClick={() => setParams({ s: k.id })}>
+                {k.emoji} {k.name}
+              </button>
+            ))}
+          </div>
+        )
+      })}
 
       <div className="toolbar">
         <label className="search">

@@ -225,7 +225,7 @@ export const backend = {
     )
   },
   async saveSection(storeId, data, id) {
-    const clean = { name: data.name, emoji: data.emoji || '', order: Number(data.order) || 0, active: !!data.active, updatedAt: serverTimestamp() }
+    const clean = { name: data.name, emoji: data.emoji || '', order: Number(data.order) || 0, active: !!data.active, parentId: data.parentId || null, updatedAt: serverTimestamp() }
     if (id) await setDoc(doc(db, 'stores', storeId, 'sections', id), clean)
     else await addDoc(collection(db, 'stores', storeId, 'sections'), clean)
   },
