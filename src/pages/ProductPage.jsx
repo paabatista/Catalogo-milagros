@@ -117,7 +117,7 @@ export default function ProductPage() {
           </div>
           {product.status === 'encargo' && (
             <div className="info-box">
-              ✈️ Producto por encargo{product.etaDays ? `: llega en aprox. ${product.etaDays} días` : ''}. Te avisamos cuando esté listo.
+              ✈️ <strong>Producto por encargo{product.etaDays ? `: llega en aprox. ${product.etaDays} días` : ''}.</strong> Te avisamos cuando esté listo.
             </div>
           )}
           {product.description && <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{product.description}</p>}
