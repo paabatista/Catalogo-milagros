@@ -105,7 +105,7 @@ export default function AdminRoutes() {
   return (
     <AdminCtx.Provider value={{ storeId, setStoreId, store, orders }}>
       <div className="container admin">
-        <aside className="sidebar glass">
+        <aside className="sidebar glass" style={{ "--n": links.length }}>
           <div className="side-title" style={{ padding: '4px 14px 12px' }}>
             <div className="muted small">Panel</div>
             <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.15rem' }}>{store?.name || storeId}</strong>
@@ -114,7 +114,7 @@ export default function AdminRoutes() {
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end}>
               <span className="ico">{l.icon}</span>
-              {l.label}
+              <span className="lbl">{l.label}</span>
               {l.count > 0 && <span className="count">{l.count}</span>}
             </NavLink>
           ))}

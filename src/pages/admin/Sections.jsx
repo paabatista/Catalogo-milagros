@@ -66,7 +66,7 @@ export default function Sections() {
       ) : (
         <div className="stack" style={{ gap: 8 }}>
           {sections.map((s, i) => (
-            <div key={s.id} className="glass order-row" style={{ gridTemplateColumns: 'auto 1fr auto auto' }}>
+            <div key={s.id} className="glass order-row section-row" style={{ gridTemplateColumns: "auto 1fr auto auto" }}>
               <span style={{ fontSize: '1.5rem' }}>{s.emoji}</span>
               {editing === s.id ? (
                 <input

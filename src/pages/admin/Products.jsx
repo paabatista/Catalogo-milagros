@@ -77,7 +77,7 @@ export default function Products() {
         </Empty>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table className="table">
+          <table className="table table-products">
             <thead>
               <tr>
                 <th />
@@ -91,8 +91,8 @@ export default function Products() {
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.images?.[0] ? <img className="thumb" src={p.images[0].thumb || p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
-                  <td>
+                  <td className="c-img">{p.images?.[0] ? <img className="thumb" src={p.images[0].thumb || p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
+                  <td className="c-name">
                     <Link to={`/admin/productos/${p.id}`} style={{ fontWeight: 600 }}>
                       {p.featured && '⭐ '}
                       {p.name}
@@ -104,7 +104,7 @@ export default function Products() {
                         .join(' · ')}
                     </div>
                   </td>
-                  <td>
+                  <td className="c-price">
                     <strong>{money(p.price, currency)}</strong>
                   </td>
                   <td className="hide-sm">
@@ -113,7 +113,7 @@ export default function Products() {
                   <td className="hide-sm">
                     <Switch checked={p.active} onChange={(v) => patch(p, { active: v })} />
                   </td>
-                  <td>
+                  <td className="c-actions">
                     <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                       <button className="btn btn-ghost btn-sm" title="Destacar" onClick={() => patch(p, { featured: !p.featured })}>
                         {p.featured ? '⭐' : '☆'}

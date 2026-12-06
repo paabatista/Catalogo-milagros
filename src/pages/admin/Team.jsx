@@ -121,7 +121,7 @@ export default function Team() {
           <p className="muted">Aún no has invitado a nadie.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table className="table">
+            <table className="table table-team">
               <thead>
                 <tr>
                   <th>Persona</th>
@@ -135,11 +135,11 @@ export default function Team() {
               <tbody>
                 {staff.map((s) => (
                   <tr key={s.id}>
-                    <td>
+                    <td className="t-name">
                       <strong>{s.name || '—'}</strong>
                       <div className="muted small">{s.id}</div>
                     </td>
-                    <td>
+                    <td className="t-role" data-label="Rol">
                       <select className="select" style={{ padding: '6px 10px' }} value={s.role} onChange={(e) => patch(s, { role: e.target.value })}>
                         {Object.entries(ROLES).map(([k, v]) => (
                           <option key={k} value={k}>
@@ -149,13 +149,13 @@ export default function Team() {
                       </select>
                     </td>
                     <td className="hide-sm">{s.storeId}</td>
-                    <td>
+                    <td className="t-orders" data-label="Ve pedidos">
                       <Switch checked={s.canSeeOrders} onChange={(v) => patch(s, { canSeeOrders: v })} />
                     </td>
-                    <td>
+                    <td className="t-active" data-label="Activo">
                       <Switch checked={s.active} onChange={(v) => patch(s, { active: v })} />
                     </td>
-                    <td>
+                    <td className="t-del">
                       <button
                         className="btn btn-ghost btn-sm"
                         onClick={() => confirm(`¿Quitar acceso a ${s.id}?`) && backend.deleteStaff(s.id).catch((e) => toast(friendlyError(e), 'error'))}
@@ -192,7 +192,7 @@ export default function Team() {
             </button>
           ))}
         </div>
-        <form className="row" onSubmit={createStore}>
+        <form className="row store-form" onSubmit={createStore}>
           <input className="input" style={{ width: 160 }} placeholder="id (ej: mily)" value={newStore.id} onChange={(e) => setNewStore({ ...newStore, id: e.target.value })} />
           <input className="input grow" style={{ width: 'auto' }} placeholder="Nombre de la tienda" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} />
           <button className="btn btn-soft">Crear tienda</button>
