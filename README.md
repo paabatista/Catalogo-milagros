@@ -58,7 +58,7 @@ Abre http://localhost:5173 · Contraseña de todas las cuentas demo: `demo1234`
 3. **Firestore Database** → crear (modo producción).
 4. **Storage** → crear.
 5. **Configuración del proyecto → Tus apps → Web** → copia la config.
-6. Copia `.env.example` como `.env` y llénalo (incluye `VITE_SUPERADMIN_EMAIL` con tu correo).
+6. Copia `.env.example` como `.env` y llénalo (incluye `SUPERADMIN_EMAIL` con tu correo: no se sube a GitHub ni va en la web).
 7. Escribe tu correo dentro de las reglas y publícalas:
    ```powershell
    npm run configurar
@@ -73,7 +73,7 @@ Abre http://localhost:5173 · Contraseña de todas las cuentas demo: `demo1234`
    npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
    ```
    La primera vez, la consola pedirá permiso para que las reglas de Storage lean Firestore: acéptalo.
-8. **CORS de Storage** (para “Enviar con fotos”): pon tu dominio en `VITE_PUBLIC_URL`, corre `npm run configurar` y luego, con Google Cloud SDK:
+8. **CORS de Storage** (para “Enviar con fotos”): pon tu dominio en `PUBLIC_URL`, corre `npm run configurar` y luego, con Google Cloud SDK:
    ```powershell
    gsutil cors set cors.json gs://TU-BUCKET
    ```

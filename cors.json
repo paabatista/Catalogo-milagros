@@ -1,8 +1,18 @@
 [
   {
-    "origin": ["https://TU-DOMINIO.vercel.app", "http://localhost:5173"],
-    "method": ["GET", "HEAD"],
-    "responseHeader": ["Content-Type", "Content-Length", "Cache-Control"],
+    "origin": [
+      "https://catalogo-milagros.vercel.app",
+      "http://localhost:5173"
+    ],
+    "method": [
+      "GET",
+      "HEAD"
+    ],
+    "responseHeader": [
+      "Content-Type",
+      "Content-Length",
+      "Cache-Control"
+    ],
     "maxAgeSeconds": 3600
   }
 ]

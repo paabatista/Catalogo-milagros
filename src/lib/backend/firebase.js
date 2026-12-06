@@ -106,6 +106,18 @@ export const backend = {
       return null
     }
   },
+  /**
+   * ¿Es super admin? Las reglas solo dejan listar `staff` completo al super admin,
+   * así la web lo sabe sin tener el correo escrito en su código.
+   */
+  async checkSuper() {
+    try {
+      await getDocs(query(collection(db, 'staff'), limit(1)))
+      return true
+    } catch {
+      return false
+    }
+  },
   async getCustomer(uid) {
     try {
       const s = await getDoc(doc(db, 'customers', uid))

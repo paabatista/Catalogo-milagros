@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { backend } from '../lib/backend'
-import { IDLE_MINUTES, IS_DEMO, SUPERADMIN_EMAIL } from '../lib/config'
+import { IDLE_MINUTES, IS_DEMO } from '../lib/config'
 
 const AuthCtx = createContext(null)
 const LAST_ACTIVE = 'mily:lastActive'
@@ -13,13 +13,18 @@ const markActive = () => localStorage.setItem(LAST_ACTIVE, String(Date.now()))
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [staff, setStaff] = useState(null)
+  const [superAdmin, setSuperAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
   const lastWrite = useRef(0)
 
   const loadStaff = useCallback(async (u) => {
     // Las reglas exigen correo verificado para cualquier permiso de equipo
-    if (!u || (!u.emailVerified && !IS_DEMO)) return setStaff(null)
-    const s = await backend.getStaff(u.email)
+    if (!u || (!u.emailVerified && !IS_DEMO)) {
+      setSuperAdmin(false)
+      return setStaff(null)
+    }
+    const [s, sup] = await Promise.all([backend.getStaff(u.email), backend.checkSuper()])
+    setSuperAdmin(sup)
     setStaff(s && s.active ? s : null)
   }, [])
 
@@ -68,7 +73,7 @@ export function AuthProvider({ children }) {
   }, [user, signOut])
 
   const value = useMemo(() => {
-    const isSuper = !!user && (user.emailVerified || IS_DEMO) && user.email === SUPERADMIN_EMAIL
+    const isSuper = !!user && superAdmin
     const role = isSuper ? 'admin' : staff?.role || null
     return {
       user,
@@ -97,7 +102,7 @@ export function AuthProvider({ children }) {
         return u
       },
     }
-  }, [user, staff, loading, signOut, loadStaff])
+  }, [user, staff, superAdmin, loading, signOut, loadStaff])
 
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

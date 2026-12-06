@@ -13,7 +13,9 @@ export const firebaseConfig = {
 export const IS_DEMO = !firebaseConfig.apiKey || !firebaseConfig.projectId
 
 export const STORE_ID = env.VITE_STORE_ID || 'mily'
-export const SUPERADMIN_EMAIL = (env.VITE_SUPERADMIN_EMAIL || (IS_DEMO ? 'admin@demo.com' : '')).toLowerCase()
+// El correo real del super admin NO va en el código de la web (el repo es público):
+// vive solo en las reglas generadas por `npm run configurar`. Aquí solo el de la demo.
+export const SUPERADMIN_EMAIL = IS_DEMO ? 'admin@demo.com' : ''
 export const RECAPTCHA_SITE_KEY = env.VITE_RECAPTCHA_SITE_KEY || ''
 
 /** Minutos sin actividad antes de pedir la contraseña otra vez. */

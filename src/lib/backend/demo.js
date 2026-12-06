@@ -107,6 +107,10 @@ export const backend = {
     save()
   },
 
+  async checkSuper() {
+    return data.session === 'admin@demo.com'
+  },
+
   subscribeStore(storeId, cb) {
     return watch(() => data.stores[storeId] || null, cb)
   },
