@@ -42,7 +42,7 @@ export default function ImageUploader({ storeId, images, onChange }) {
       <div className="uploader">
         {images.map((img, i) => (
           <div className="tile" key={img.url.slice(-40) + i}>
-            <img src={img.url} alt="" onClick={() => makeMain(i)} title="Toca para hacerla principal" style={{ cursor: 'pointer' }} />
+            <img src={img.thumb || img.url} alt="" onClick={() => makeMain(i)} title="Toca para hacerla principal" style={{ cursor: 'pointer' }} />
             <button type="button" className="x" onClick={() => removeAt(i)} aria-label="Quitar foto">
               ✕
             </button>

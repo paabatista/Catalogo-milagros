@@ -1,6 +1,7 @@
-// Backend real: Firebase Auth + Firestore + Storage + App Check
+// Backend real: Firebase Auth + Firestore + App Check, y fotos en Vercel Blob (gratis)
+import { upload } from '@vercel/blob/client'
 import { initializeApp } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import {
   getAuth,
   onAuthStateChanged,
@@ -28,17 +29,17 @@ import {
   limit,
   serverTimestamp,
 } from 'firebase/firestore'
-import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage'
 import { firebaseConfig, RECAPTCHA_SITE_KEY } from '../config'
 import { compressImage } from '../images'
 
 const app = initializeApp(firebaseConfig)
 
 // App Check (reCAPTCHA v3 invisible). En la consola empieza en "Supervisión";
-// cuando todo funcione, pásalo a "Aplicar" para Firestore, Storage y Auth.
+// cuando todo funcione, pásalo a "Aplicar" para Firestore y Authentication.
+let appCheck = null
 if (RECAPTCHA_SITE_KEY) {
   if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
-  initializeAppCheck(app, {
+  appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
   })
@@ -47,7 +48,14 @@ if (RECAPTCHA_SITE_KEY) {
 const auth = getAuth(app)
 auth.languageCode = 'es'
 const db = getFirestore(app)
-const storage = getStorage(app)
+
+/** Token de sesión (+ App Check) que el servidor usa para verificar permisos. */
+async function authPayload() {
+  if (!auth.currentUser) throw Object.assign(new Error('Inicia sesión'), { code: 'permission-denied' })
+  const idToken = await auth.currentUser.getIdToken()
+  const appCheckToken = appCheck ? (await getToken(appCheck).catch(() => null))?.token || '' : ''
+  return { idToken, appCheckToken }
+}
 
 const sortBy = (arr, fn) => [...arr].sort(fn)
 const snapList = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -210,7 +218,7 @@ export const backend = {
   async deleteProduct(storeId, product) {
     await deleteDoc(doc(db, 'stores', storeId, 'products', product.id))
     deleteDoc(doc(db, 'stores', storeId, 'productCosts', product.id)).catch(() => {})
-    for (const img of product.images || []) if (img.path) this.deleteImage(img.path).catch(() => {})
+    this.deleteImages(storeId, product.images).catch(() => {})
   },
   async getProductCost(storeId, id) {
     try {
@@ -223,21 +231,32 @@ export const backend = {
   saveProductCost(storeId, id, data) {
     return setDoc(doc(db, 'stores', storeId, 'productCosts', id), { ...data, updatedAt: serverTimestamp() })
   },
+  /**
+   * Sube la foto a Vercel Blob en dos tamaños: grande (ficha del producto) y
+   * miniatura (catálogo), para gastar poco espacio y poca transferencia.
+   */
   async uploadProductImage(storeId, file, onProgress) {
-    const small = await compressImage(file)
-    const ext = small.type === 'image/webp' ? 'webp' : (small.name.split('.').pop() || 'jpg').toLowerCase()
-    const path = `stores/${storeId}/products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-    const task = uploadBytesResumable(ref(storage, path), small, {
-      contentType: small.type,
-      cacheControl: 'public, max-age=31536000',
-    })
-    await new Promise((resolve, reject) => {
-      task.on('state_changed', (s) => onProgress?.(s.bytesTransferred / s.totalBytes), reject, resolve)
-    })
-    return { url: await getDownloadURL(task.snapshot.ref), path }
+    const [full, thumb] = await Promise.all([compressImage(file, 1400, 0.82), compressImage(file, 520, 0.78)])
+    const clientPayload = JSON.stringify({ ...(await authPayload()), storeId })
+    const base = `stores/${storeId}/products/${Date.now()}`
+    const ext = (f) => (f.type === 'image/webp' ? 'webp' : (f.name.split('.').pop() || 'jpg').toLowerCase())
+    const opts = { access: 'public', handleUploadUrl: '/api/upload-image', clientPayload }
+    const [big, small] = await Promise.all([
+      upload(`${base}.${ext(full)}`, full, { ...opts, contentType: full.type, onUploadProgress: (p) => onProgress?.(p.percentage / 100) }),
+      upload(`${base}-mini.${ext(thumb)}`, thumb, { ...opts, contentType: thumb.type }),
+    ])
+    return { url: big.url, thumb: small.url, path: '' }
   },
-  deleteImage(path) {
-    return deleteObject(ref(storage, path))
+  /** Borra fotos de Vercel Blob (el servidor verifica que seas del equipo). */
+  async deleteImages(storeId, images) {
+    const urls = (images || []).flatMap((i) => [i.url, i.thumb]).filter((u) => u && u.startsWith('https://'))
+    if (!urls.length) return
+    const res = await fetch('/api/delete-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...(await authPayload()), storeId, urls }),
+    })
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'No se pudo borrar la foto')
   },
 
   // ---------------- Pedidos ----------------

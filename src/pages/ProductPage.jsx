@@ -93,7 +93,7 @@ export default function ProductPage() {
             <div className="thumbs">
               {product.images.map((im, i) => (
                 <button key={i} className={i === img ? 'active' : ''} onClick={() => setImg(i)} aria-label={`Foto ${i + 1}`}>
-                  <img src={im.url} alt="" />
+                  <img src={im.thumb || im.url} alt="" />
                 </button>
               ))}
             </div>

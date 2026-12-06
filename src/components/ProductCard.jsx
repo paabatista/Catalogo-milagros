@@ -18,7 +18,7 @@ export default function ProductCard({ product, index = 0 }) {
     <article className="p-card glass" style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}>
       <div className="p-media">
         <Link to={`/p/${product.id}`} aria-label={product.name}>
-          {product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.name} loading="lazy" /> : <div style={{ height: '100%' }} />}
+          {product.images?.[0]?.url ? <img src={product.images[0].thumb || product.images[0].url} alt={product.name} loading="lazy" /> : <div style={{ height: '100%' }} />}
         </Link>
         <div className="p-badges">
           {onSale && <span className="badge badge-sale">-{Math.round((1 - product.price / product.comparePrice) * 100)}%</span>}

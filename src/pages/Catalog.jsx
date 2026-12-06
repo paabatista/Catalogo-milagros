@@ -98,7 +98,7 @@ export default function Catalog() {
         </div>
         {featured && (
           <Link to={`/p/${featured.id}`} className="hero-card glass hide-mobile" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 18, alignItems: 'center' }}>
-            {featured.images?.[0] && <img src={featured.images[0].url} alt="" style={{ width: 130, height: 160, objectFit: 'cover', borderRadius: 18 }} />}
+            {featured.images?.[0] && <img src={featured.images[0].thumb || featured.images[0].url} alt="" style={{ width: 130, height: 160, objectFit: 'cover', borderRadius: 18 }} />}
             <div style={{ position: 'relative' }}>
               <span className="badge badge-new">⭐ Destacado</span>
               <h3 style={{ marginTop: 10 }}>{featured.name}</h3>

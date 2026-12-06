@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageUploader from '../../components/ImageUploader'
 import { Loader, Switch } from '../../components/ui'
@@ -32,7 +32,8 @@ export default function ProductForm() {
   const toast = useToast()
   const nav = useNavigate()
   const [form, setForm] = useState(EMPTY)
-  const [originalPaths, setOriginalPaths] = useState([])
+  const [originalImages, setOriginalImages] = useState([])
+  const seenImages = useRef(new Map()) // fotos subidas en esta edición
   const [cost, setCost] = useState({ costCny: '', weightKg: '', oopbuyUrl: '', notes: '' })
   const [sections, setSections] = useState([])
   const [loading, setLoading] = useState(!isNew)
@@ -59,7 +60,7 @@ export default function ProductForm() {
         colors: (p.colors || []).join(', '),
         tags: (p.tags || []).join(', '),
       })
-      setOriginalPaths((p.images || []).map((i) => i.path).filter(Boolean))
+      setOriginalImages(p.images || [])
       if (c) setCost({ costCny: c.costCny ?? '', weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
       setLoading(false)
     })
@@ -92,7 +93,7 @@ export default function ProductForm() {
       price: Math.round(price * 100) / 100,
       comparePrice: compare && compare > price ? Math.round(compare * 100) / 100 : null,
       sectionIds: form.sectionIds.slice(0, 12),
-      images: form.images.slice(0, 10).map((i) => ({ url: i.url, path: i.path || '' })),
+      images: form.images.slice(0, 10).map((i) => ({ url: i.url, thumb: i.thumb || i.url, path: i.path || '' })),
       sizes: splitList(form.sizes),
       colors: splitList(form.colors),
       tags: splitList(form.tags.toLowerCase()),
@@ -113,9 +114,10 @@ export default function ProductForm() {
           baseCostUsd: Math.round(baseCost * 100) / 100,
         })
       }
-      // Borra de Storage las fotos que quitaste
-      const kept = new Set(data.images.map((i) => i.path))
-      originalPaths.filter((p) => !kept.has(p)).forEach((p) => backend.deleteImage(p).catch(() => {}))
+      // Borra de Vercel Blob las fotos que quitaste
+      const kept = new Set(data.images.map((i) => i.url))
+      const all = [...originalImages, ...seenImages.current.values()]
+      backend.deleteImages(storeId, all.filter((i, n) => !kept.has(i.url) && all.findIndex((x) => x.url === i.url) === n)).catch(() => {})
       toast(isNew ? 'Producto creado 🎉' : 'Cambios guardados')
       nav('/admin/productos')
     } catch (err) {
@@ -145,7 +147,14 @@ export default function ProductForm() {
         <div className="stack">
           <div className="glass card stack">
             <h3 style={{ margin: 0 }}>Fotos</h3>
-            <ImageUploader storeId={storeId} images={form.images} onChange={(images) => setForm((f) => ({ ...f, images }))} />
+            <ImageUploader
+              storeId={storeId}
+              images={form.images}
+              onChange={(images) => {
+                images.forEach((i) => seenImages.current.set(i.url, i))
+                setForm((f) => ({ ...f, images }))
+              }}
+            />
           </div>
 
           <div className="glass card stack">

@@ -170,9 +170,9 @@ export const backend = {
     onProgress?.(0.5)
     const url = await fileToDataUrl(small)
     onProgress?.(1)
-    return { url, path: '' }
+    return { url, thumb: url, path: '' }
   },
-  async deleteImage() {},
+  async deleteImages() {},
 
   async createOrder(storeId, order) {
     await wait(300)

@@ -33,7 +33,7 @@ export function CartProvider({ children }) {
           productId: product.id,
           name: product.name,
           price: Number(product.price) || 0,
-          image: product.images?.[0]?.url || '',
+          image: product.images?.[0]?.thumb || product.images?.[0]?.url || '',
           size,
           color,
           qty,

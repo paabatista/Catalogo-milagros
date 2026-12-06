@@ -91,7 +91,7 @@ export default function Products() {
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.images?.[0] ? <img className="thumb" src={p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
+                  <td>{p.images?.[0] ? <img className="thumb" src={p.images[0].thumb || p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
                   <td>
                     <Link to={`/admin/productos/${p.id}`} style={{ fontWeight: 600 }}>
                       {p.featured && '⭐ '}

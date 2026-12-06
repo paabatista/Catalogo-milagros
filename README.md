@@ -2,7 +2,7 @@
 
 Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño glass celeste, florecitas que siguen al mouse, carrito, pedidos por **WhatsApp** y chat interno.
 
-**Stack:** React + Vite (webapp) · GitHub · Vercel (hosting) · Firebase (Auth, Firestore, Storage, App Check)
+**Stack:** React + Vite (webapp) · GitHub · Vercel (hosting) · Firebase en plan gratis Spark (Auth, Firestore, App Check) · **Vercel Blob** para las fotos (gratis)
 
 ---
 
@@ -51,12 +51,12 @@ Abre http://localhost:5173 · Contraseña de todas las cuentas demo: `demo1234`
 
 ## 🔥 Configurar Firebase (una sola vez)
 
-1. Crea un proyecto en https://console.firebase.google.com (plan **Blaze** para Storage).
+1. Crea un proyecto en https://console.firebase.google.com (el plan gratis **Spark** alcanza; no hace falta Blaze).
 2. **Authentication → Sign-in method** → activa **Correo/contraseña**.
    - En **Settings → Password policy** exige mínimo 8 caracteres.
    - En **Settings → Authorized domains** deja solo `localhost` y tu dominio de Vercel.
 3. **Firestore Database** → crear (modo producción).
-4. **Storage** → crear.
+4. Las fotos **no** usan Firebase Storage: van a **Vercel Blob** (paso 8).
 5. **Configuración del proyecto → Tus apps → Web** → copia la config.
 6. Copia `.env.example` como `.env` y llénalo (incluye `SUPERADMIN_EMAIL` con tu correo: no se sube a GitHub ni va en la web).
 7. Escribe tu correo dentro de las reglas y publícalas:
@@ -70,14 +70,14 @@ Abre http://localhost:5173 · Contraseña de todas las cuentas demo: `demo1234`
    npx firebase-tools use --add
    ```
    ```powershell
-   npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
+   npx firebase-tools deploy --only firestore:rules,firestore:indexes
    ```
-   La primera vez, la consola pedirá permiso para que las reglas de Storage lean Firestore: acéptalo.
-8. **CORS de Storage** (para “Enviar con fotos”): pon tu dominio en `PUBLIC_URL`, corre `npm run configurar` y luego, con Google Cloud SDK:
-   ```powershell
-   gsutil cors set cors.json gs://TU-BUCKET
-   ```
-9. **App Check**: en la consola → App Check → registra la app web con **reCAPTCHA v3**, pega la clave de sitio en `VITE_RECAPTCHA_SITE_KEY`. Déjalo en **Supervisión** y cuando veas que todo funciona, pásalo a **Aplicar** (Firestore, Storage y Authentication).
+   (o todo junto: `npm run deploy:reglas`)
+8. **Fotos en Vercel Blob**: en Vercel → tu proyecto → **Storage** → **Create Database** → **Blob** → conéctalo al proyecto. Vercel agrega solo la variable `BLOB_READ_WRITE_TOKEN`. Luego **Redeploy**.
+   - Las fotos se suben directo del navegador a Blob; la función `/api/upload-image` solo firma la subida si Firebase confirma que eres del equipo de esa tienda (admin/editor o super admin).
+   - Cada foto se guarda en 2 tamaños: grande (ficha) y miniatura (catálogo), optimizadas en WebP.
+   - Para probar subidas en tu PC usa `npx vercel dev` (con `npm run dev` las funciones `/api` no corren).
+9. **App Check**: en la consola → App Check → registra la app web con **reCAPTCHA v3**, pega la clave de sitio en `VITE_RECAPTCHA_SITE_KEY`. Déjalo en **Supervisión** y cuando veas que todo funciona, pásalo a **Aplicar** (Firestore y Authentication).
 
 ### Primer arranque
 1. Entra a la web → **Crear cuenta** con tu correo de super admin → verifica el correo.
@@ -95,7 +95,7 @@ git add .
 ```powershell
 git commit -m "Catálogo Mily"
 ```
-Crea un repo **privado** en GitHub, súbelo, y en https://vercel.com → **Add New Project** → importa el repo (Vercel detecta Vite). En **Environment Variables** pega las mismas variables de tu `.env`. Cada `git push` publica solo.
+Sube el repo a GitHub, y en https://vercel.com → **Add New Project** → importa el repo (Vercel detecta Vite). En **Environment Variables** pega las mismas variables de tu `.env`. Cada `git push` publica solo.
 
 > `.env` nunca se sube (está en `.gitignore`). Las claves `VITE_FIREBASE_*` son públicas por diseño; la seguridad real está en las reglas.
 
@@ -106,14 +106,14 @@ Crea un repo **privado** en GitHub, súbelo, y en https://vercel.com → **Add N
 | Capa | Qué hace |
 |---|---|
 | **Firebase Auth** | Correo/contraseña. El panel exige sesión **y correo verificado** |
-| **Solo por invitación** | Nadie entra al panel si el super admin no creó su `staff/{correo}`. Super admin fijo en las reglas |
+| **Solo por invitación** | Nadie entra al panel si el super admin no creó su `staff/{correo}`. Super admin fijo en las reglas (tu correo vive solo en tu `.env` y en `.reglas/`, nunca en GitHub ni en la web) |
 | **Inactividad 1 h** | Sin actividad por 1 hora (o al volver otro día) se cierra la sesión y pide contraseña |
 | **Reglas Firestore** | Multi-tienda: cada persona solo ve SU tienda. Admin/Jefe ven todos los pedidos; Ejecutivo solo los asignados; cliente solo los suyos. Validan tipos y campos. Todo lo demás: **denegado** |
-| **Reglas Storage** | Fotos aisladas por tienda, solo imágenes < 5 MB, solo el equipo de esa tienda sube |
+| **Fotos (Vercel Blob)** | Subida firmada en el servidor solo para el equipo de ESA tienda (verificado contra las reglas de Firestore con el token de la persona), solo imágenes < 5 MB; borrar solo fotos de su tienda |
 | **Costos privados** | Costos de Oopbuy en `productCosts`, nunca visibles al público |
 | **Headers (vercel.json)** | CSP, HSTS (preload), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP |
 | **HTTPS / cifrado** | Vercel fuerza HTTPS (TLS); Firebase cifra en reposo (AES-256) |
-| **CORS** | Storage solo acepta tu dominio (`cors.json`) + dominios autorizados en Auth |
+| **Dominios** | Solo tu dominio en los dominios autorizados de Firebase Auth |
 | **App Check** | reCAPTCHA v3 invisible contra bots |
 | **Panel separado** | El código del panel se descarga solo si entras a `/admin` |
 
@@ -124,6 +124,16 @@ Crea un repo **privado** en GitHub, súbelo, y en https://vercel.com → **Add N
 - **Cliente**: cualquiera puede crear cuenta para pedir; nunca obtiene permisos de equipo
 
 ---
+
+## 📦 ¿Cuánto aguanta el plan gratis de Vercel Blob?
+
+Incluye por mes: **1 GB** guardado, **10 GB** de transferencia y **2,000** operaciones avanzadas (cada subida cuenta; borrar es gratis). Con las fotos optimizadas (grande ≈ 150–250 KB + miniatura ≈ 30–50 KB):
+
+- **Espacio:** ~4,000–5,000 fotos ≈ 1,300–1,600 productos con 3 fotos.
+- **Subidas:** ~1,000 fotos nuevas al mes (cada foto = 2 archivos).
+- **Visitas:** el catálogo carga miniaturas (~0.6–1 MB por visita): unas **10,000–15,000 visitas al mes**.
+
+Si se pasa, Vercel avisa por correo antes; en Hobby **no cobra**, pero Blob queda bloqueado hasta que pasen 30 días. Revisa el uso en Vercel → Usage.
 
 ## 💡 Ideas para después
 

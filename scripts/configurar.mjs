@@ -1,7 +1,6 @@
 // Genera las reglas finales con tu correo de super admin SIN escribirlo en el repo.
-//   firestore.rules / storage.rules  -> plantillas (se suben a GitHub, sin correo)
+//   firestore.rules                  -> plantilla (se suben a GitHub, sin correo)
 //   .reglas/*.rules                  -> reglas con tu correo (ignoradas por git; son las que se publican)
-// También pone tu dominio en cors.json.
 // Uso:  npm run configurar
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
@@ -22,7 +21,7 @@ if (!/^[^@\s']+@[^@\s']+\.[^@\s']+$/.test(email)) {
   process.exit(1)
 }
 mkdirSync('.reglas', { recursive: true })
-for (const file of ['firestore.rules', 'storage.rules']) {
+for (const file of ['firestore.rules']) {
   const txt = readFileSync(file, 'utf8')
   if (!txt.includes("'__SUPERADMIN_EMAIL__'")) {
     console.error(`${file} no tiene el marcador '__SUPERADMIN_EMAIL__'`)
@@ -31,11 +30,4 @@ for (const file of ['firestore.rules', 'storage.rules']) {
   writeFileSync(`.reglas/${file}`, txt.replace("'__SUPERADMIN_EMAIL__'", `'${email}'`))
   console.log(`✔ .reglas/${file} generado (super admin configurado)`)
 }
-const url = (env.PUBLIC_URL || '').replace(/\/$/, '')
-if (url) {
-  const cors = JSON.parse(readFileSync('cors.json', 'utf8'))
-  cors[0].origin = [url, 'http://localhost:5173']
-  writeFileSync('cors.json', JSON.stringify(cors, null, 2) + '\n')
-  console.log(`✔ cors.json: ${url}`)
-}
-console.log('\nSiguiente paso:  npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage')
+console.log('\nSiguiente paso:  npx firebase-tools deploy --only firestore:rules,firestore:indexes')
