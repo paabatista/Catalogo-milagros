@@ -76,7 +76,7 @@ export function friendlyError(err) {
     'storage/unauthorized': 'No tienes permiso para subir archivos.',
   }
   const msg = err?.message || ''
-  if (/client token/i.test(msg))
+  if (/client token|presigned URL/i.test(msg))
     return 'No se pudo subir la foto: falta conectar el almacenamiento de fotos (Vercel Blob) o no tienes permiso para editar el catálogo.'
   return map[code] || msg || 'Ocurrió un error. Inténtalo de nuevo.'
 }

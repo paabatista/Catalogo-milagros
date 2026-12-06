@@ -1,5 +1,5 @@
 // Backend real: Firebase Auth + Firestore + App Check, y fotos en Vercel Blob (gratis)
-import { upload } from '@vercel/blob/client'
+import { uploadPresigned } from '@vercel/blob/client'
 import { initializeApp } from 'firebase/app'
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import {
@@ -282,12 +282,14 @@ export const backend = {
   async uploadProductImage(storeId, file, onProgress) {
     const [full, thumb] = await Promise.all([compressImage(file, 1400, 0.82), compressImage(file, 520, 0.78)])
     const clientPayload = JSON.stringify({ ...(await authPayload()), storeId })
-    const base = `stores/${storeId}/products/${Date.now()}`
+    // Nombre único (fecha + aleatorio) para que nadie adivine ni pise otra foto
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(36).padStart(2, '0')).join('')
+    const base = `stores/${storeId}/products/${Date.now()}-${rnd}`
     const ext = (f) => (f.type === 'image/webp' ? 'webp' : (f.name.split('.').pop() || 'jpg').toLowerCase())
     const opts = { access: 'public', handleUploadUrl: '/api/upload-image', clientPayload }
     const [big, small] = await Promise.all([
-      upload(`${base}.${ext(full)}`, full, { ...opts, contentType: full.type, onUploadProgress: (p) => onProgress?.(p.percentage / 100) }),
-      upload(`${base}-mini.${ext(thumb)}`, thumb, { ...opts, contentType: thumb.type }),
+      uploadPresigned(`${base}.${ext(full)}`, full, { ...opts, contentType: full.type, onUploadProgress: (p) => onProgress?.(p.percentage / 100) }),
+      uploadPresigned(`${base}-mini.${ext(thumb)}`, thumb, { ...opts, contentType: thumb.type }),
     ])
     return { url: big.url, thumb: small.url, path: '' }
   },

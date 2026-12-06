@@ -1,6 +1,7 @@
 // Borra fotos de Vercel Blob (solo equipo de la tienda y solo fotos de ESA tienda).
 import { del } from '@vercel/blob'
 import { authorizeCatalogEditor, errorResponse } from './_lib/auth.js'
+import { blobCredentials } from './_lib/blob.js'
 
 export async function POST(request) {
   try {
@@ -14,7 +15,7 @@ export async function POST(request) {
         return false
       }
     })
-    if (allowed.length) await del(allowed)
+    if (allowed.length) await del(allowed, blobCredentials(request))
     return Response.json({ deleted: allowed.length })
   } catch (e) {
     return errorResponse(e)
