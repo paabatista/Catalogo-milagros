@@ -1,0 +1,137 @@
+# 🌸 Catálogo Mily
+
+Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño glass celeste, florecitas que siguen al mouse, carrito, pedidos por **WhatsApp** y chat interno.
+
+**Stack:** React + Vite (webapp) · GitHub · Vercel (hosting) · Firebase (Auth, Firestore, Storage, App Check)
+
+---
+
+## ✨ Qué incluye
+
+**Para los clientes**
+- Catálogo público con secciones (Mujer, Hombre, Deportivo…), búsqueda, filtros, ofertas y orden por precio
+- Ficha de producto con galería, tallas, colores, estado (Disponible / Por encargo con días de llegada / Agotado)
+- Favoritos 💙 y botón para compartir el producto
+- Carrito → crear cuenta / iniciar sesión → **Procesar pedido**:
+  - se guarda en el panel
+  - botón **Enviar por WhatsApp** con el detalle (productos, tallas, cantidades, total y links de las fotos)
+  - en celular, botón **Enviar con fotos** (abre el menú Compartir con las imágenes reales)
+  - **Mis pedidos**: seguimiento del estado + **chat con la tienda**
+
+**Para Mily (panel `/admin`)**
+- Resumen: productos, pedidos nuevos, vendido del mes
+- Productos: subir fotos (arrastrar y soltar, se optimizan solas), precios, “precio antes”, tallas, colores, destacar, ocultar
+- 🧮 **Calculadora Oopbuy** privada: costo en ¥ + peso → precio sugerido y ganancia (los costos nunca son públicos)
+- Secciones con emoji, ordenar y ocultar
+- Pedidos: estados (Nuevo → Confirmado → Comprado en Oopbuy → En camino → Listo → Entregado), asignar a un ejecutivo, nota interna, chat, botón para escribir al cliente por WhatsApp
+- Ajustes: WhatsApp de la tienda, anuncio, pausar pedidos, modo de pedidos (WhatsApp / chat / ambos), catálogo público o privado, tasa ¥, envío por kg, margen
+
+**Para ti (super admin)** — pestaña **Equipo**: invitar correos, rol, tienda, permiso de ver pedidos, activar/desactivar, crear tiendas.
+
+---
+
+## 🧪 Probar ya (modo demo)
+
+Sin configurar nada, la web arranca en **modo demo** (datos de ejemplo guardados solo en tu navegador):
+
+```powershell
+npm install
+npm run dev
+```
+
+Abre http://localhost:5173 · Contraseña de todas las cuentas demo: `demo1234`
+
+| Cuenta | Rol |
+|---|---|
+| admin@demo.com | Super admin |
+| mily@demo.com | Administradora |
+| cliente@demo.com | Cliente |
+
+---
+
+## 🔥 Configurar Firebase (una sola vez)
+
+1. Crea un proyecto en https://console.firebase.google.com (plan **Blaze** para Storage).
+2. **Authentication → Sign-in method** → activa **Correo/contraseña**.
+   - En **Settings → Password policy** exige mínimo 8 caracteres.
+   - En **Settings → Authorized domains** deja solo `localhost` y tu dominio de Vercel.
+3. **Firestore Database** → crear (modo producción).
+4. **Storage** → crear.
+5. **Configuración del proyecto → Tus apps → Web** → copia la config.
+6. Copia `.env.example` como `.env` y llénalo (incluye `VITE_SUPERADMIN_EMAIL` con tu correo).
+7. Escribe tu correo dentro de las reglas y publícalas:
+   ```powershell
+   npm run configurar
+   ```
+   ```powershell
+   npx firebase-tools login
+   ```
+   ```powershell
+   npx firebase-tools use --add
+   ```
+   ```powershell
+   npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
+   ```
+   La primera vez, la consola pedirá permiso para que las reglas de Storage lean Firestore: acéptalo.
+8. **CORS de Storage** (para “Enviar con fotos”): pon tu dominio en `VITE_PUBLIC_URL`, corre `npm run configurar` y luego, con Google Cloud SDK:
+   ```powershell
+   gsutil cors set cors.json gs://TU-BUCKET
+   ```
+9. **App Check**: en la consola → App Check → registra la app web con **reCAPTCHA v3**, pega la clave de sitio en `VITE_RECAPTCHA_SITE_KEY`. Déjalo en **Supervisión** y cuando veas que todo funciona, pásalo a **Aplicar** (Firestore, Storage y Authentication).
+
+### Primer arranque
+1. Entra a la web → **Crear cuenta** con tu correo de super admin → verifica el correo.
+2. En la portada aparece **Crear tienda “mily”** → tócalo.
+3. Panel → **Equipo** → invita el correo de Mily como **Administradora** con “Puede ver pedidos”.
+4. Mily crea su cuenta con ese correo, lo verifica, y ya ve el panel 🛠️.
+
+---
+
+## 🚀 GitHub + Vercel
+
+```powershell
+git add .
+```
+```powershell
+git commit -m "Catálogo Mily"
+```
+Crea un repo **privado** en GitHub, súbelo, y en https://vercel.com → **Add New Project** → importa el repo (Vercel detecta Vite). En **Environment Variables** pega las mismas variables de tu `.env`. Cada `git push` publica solo.
+
+> `.env` nunca se sube (está en `.gitignore`). Las claves `VITE_FIREBASE_*` son públicas por diseño; la seguridad real está en las reglas.
+
+---
+
+## 🔐 Seguridad
+
+| Capa | Qué hace |
+|---|---|
+| **Firebase Auth** | Correo/contraseña. El panel exige sesión **y correo verificado** |
+| **Solo por invitación** | Nadie entra al panel si el super admin no creó su `staff/{correo}`. Super admin fijo en las reglas |
+| **Inactividad 1 h** | Sin actividad por 1 hora (o al volver otro día) se cierra la sesión y pide contraseña |
+| **Reglas Firestore** | Multi-tienda: cada persona solo ve SU tienda. Admin/Jefe ven todos los pedidos; Ejecutivo solo los asignados; cliente solo los suyos. Validan tipos y campos. Todo lo demás: **denegado** |
+| **Reglas Storage** | Fotos aisladas por tienda, solo imágenes < 5 MB, solo el equipo de esa tienda sube |
+| **Costos privados** | Costos de Oopbuy en `productCosts`, nunca visibles al público |
+| **Headers (vercel.json)** | CSP, HSTS (preload), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP |
+| **HTTPS / cifrado** | Vercel fuerza HTTPS (TLS); Firebase cifra en reposo (AES-256) |
+| **CORS** | Storage solo acepta tu dominio (`cors.json`) + dominios autorizados en Auth |
+| **App Check** | reCAPTCHA v3 invisible contra bots |
+| **Panel separado** | El código del panel se descarga solo si entras a `/admin` |
+
+**Roles**
+- **Administradora**: catálogo, pedidos y ajustes de su tienda
+- **Jefe / Editor**: catálogo y todos los pedidos (si tiene permiso)
+- **Ejecutivo**: solo los pedidos asignados a él/ella
+- **Cliente**: cualquiera puede crear cuenta para pedir; nunca obtiene permisos de equipo
+
+---
+
+## 💡 Ideas para después
+
+- **Notificaciones** a Mily cuando entra un pedido (Cloud Functions + correo o Telegram/WhatsApp Business API)
+- **Recalcular el total en el servidor** con una Cloud Function (hoy el equipo confirma el precio al aceptar el pedido)
+- **Lotes de Oopbuy**: agrupar pedidos por envío y avisar a todos los clientes cuando el lote llega
+- **Apartados con abono** (Yappy / transferencia) y control de saldo pendiente
+- **Cupones** y precios por mayor
+- **Reseñas con foto** de clientes
+- **Estadísticas**: productos más vistos y más vendidos
+- **Dominio propio** (ej. `catalogomily.com`) conectado en Vercel

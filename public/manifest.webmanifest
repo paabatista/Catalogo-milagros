@@ -1,0 +1,9 @@
+{
+  "name": "Catálogo Mily",
+  "short_name": "Mily",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e6f5ff",
+  "theme_color": "#bfe3fb",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

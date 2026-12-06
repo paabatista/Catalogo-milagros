@@ -1,0 +1,206 @@
+rules_version = '2';
+
+// =====================================================================
+//  Catálogo Mily — Reglas de Firestore
+//  Todo lo que no está permitido aquí queda DENEGADO.
+//  Corre en servidores de Google: no se puede saltar desde el navegador.
+//
+//  Roles (colección staff/{correo}):
+//    admin    -> dueña de la tienda: catálogo, pedidos y ajustes
+//    editor   -> "jefe": catálogo + todos los pedidos (si canSeeOrders)
+//    vendedor -> "ejecutivo": solo los pedidos asignados a él/ella
+//  Super admin: correo fijo abajo (corre `npm run configurar`).
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Identidad ----------
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.get('email', '').lower(); }
+    function verified() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true;
+    }
+    function isSuper() { return verified() && myEmail() == '__SUPERADMIN_EMAIL__'; }
+
+    function staffPath() { return /databases/$(database)/documents/staff/$(myEmail()); }
+    function staff() { return get(staffPath()).data; }
+    function isStaffOf(storeId) {
+      return verified() && exists(staffPath())
+        && staff().storeId == storeId && staff().active == true;
+    }
+    function hasRole(storeId, roles) { return isStaffOf(storeId) && staff().role in roles; }
+    function isStoreAdmin(storeId) { return isSuper() || hasRole(storeId, ['admin']); }
+    function canEditCatalog(storeId) { return isSuper() || hasRole(storeId, ['admin', 'editor']); }
+    function canSeeOrders(storeId) {
+      return isSuper() || (isStaffOf(storeId) && staff().get('canSeeOrders', false) == true);
+    }
+    function seesAllOrders(storeId) {
+      return isSuper() || (canSeeOrders(storeId) && staff().role in ['admin', 'editor']);
+    }
+
+    // ---------- Utilidades ----------
+    function storeData(storeId) {
+      return get(/databases/$(database)/documents/stores/$(storeId)).data;
+    }
+    function catalogVisible(storeId) {
+      return storeData(storeId).get('publicCatalog', true) == true || signedIn();
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    // ---------- Tiendas ----------
+    function validStore(d) {
+      return str(d.name, 1, 60)
+        && (!('whatsapp' in d) || str(d.whatsapp, 0, 20))
+        && (!('tagline' in d) || str(d.tagline, 0, 140))
+        && (!('announcement' in d) || str(d.announcement, 0, 200));
+    }
+
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create, delete: if isSuper();
+      allow update: if validStore(request.resource.data) && (
+        isSuper() || (isStoreAdmin(storeId) && onlyChanges([
+          'name', 'tagline', 'whatsapp', 'currency', 'ordersEnabled', 'orderMode',
+          'publicCatalog', 'cnyRate', 'shippingPerKg', 'defaultMargin',
+          'instagram', 'announcement', 'updatedAt'
+        ]))
+      );
+
+      // ---------- Secciones ----------
+      match /sections/{sectionId} {
+        allow read: if catalogVisible(storeId) || isStaffOf(storeId) || isSuper();
+        allow create, update: if canEditCatalog(storeId)
+          && str(request.resource.data.name, 1, 40)
+          && request.resource.data.order is number
+          && request.resource.data.active is bool
+          && request.resource.data.keys().hasOnly(['name', 'emoji', 'order', 'active', 'updatedAt']);
+        allow delete: if canEditCatalog(storeId);
+      }
+
+      // ---------- Productos (público solo si active == true) ----------
+      function validProduct(d) {
+        return d.keys().hasOnly([
+            'name', 'description', 'price', 'comparePrice', 'sectionIds', 'images',
+            'sizes', 'colors', 'status', 'etaDays', 'featured', 'active', 'tags',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
+          && str(d.name, 1, 120)
+          && d.price is number && d.price >= 0 && d.price < 100000
+          && d.active is bool
+          && d.images is list && d.images.size() <= 10
+          && d.sectionIds is list && d.sectionIds.size() <= 12
+          && (!('description' in d) || str(d.description, 0, 4000))
+          && d.status in ['disponible', 'encargo', 'agotado'];
+      }
+
+      match /products/{productId} {
+        allow read: if (resource.data.active == true && catalogVisible(storeId))
+          || canEditCatalog(storeId) || isStaffOf(storeId);
+        allow create, update: if canEditCatalog(storeId) && validProduct(request.resource.data);
+        allow delete: if canEditCatalog(storeId);
+      }
+
+      // Costos de Oopbuy y márgenes: privados, nunca públicos
+      match /productCosts/{productId} {
+        allow read, write: if canEditCatalog(storeId);
+      }
+
+      // ---------- Pedidos ----------
+      function validNewOrder(d) {
+        return d.keys().hasOnly([
+            'customerUid', 'customerName', 'customerEmail', 'customerPhone', 'items',
+            'total', 'note', 'status', 'channel', 'assignedTo', 'createdAt', 'updatedAt',
+            'unreadStaff', 'unreadCustomer', 'lastMessage', 'lastMessageAt', 'code'
+          ])
+          && d.customerUid == request.auth.uid
+          && d.status == 'nuevo'
+          && d.assignedTo == null
+          && d.items is list && d.items.size() > 0 && d.items.size() <= 60
+          && d.total is number && d.total >= 0
+          && str(d.customerName, 1, 80)
+          && (!('note' in d) || str(d.note, 0, 1000))
+          && d.createdAt == request.time;
+      }
+      function validStatus() {
+        return request.resource.data.status in [
+          'nuevo', 'confirmado', 'comprado', 'en_camino', 'listo', 'entregado', 'cancelado'
+        ];
+      }
+
+      match /orders/{orderId} {
+        allow read: if seesAllOrders(storeId)
+          || (canSeeOrders(storeId) && resource.data.assignedTo == myEmail())
+          || (signedIn() && resource.data.customerUid == request.auth.uid);
+
+        allow create: if signedIn()
+          && storeData(storeId).get('ordersEnabled', true) == true
+          && validNewOrder(request.resource.data);
+
+        allow update: if
+          // Admin / jefe con permiso de pedidos
+          (seesAllOrders(storeId) && validStatus() && onlyChanges([
+            'status', 'assignedTo', 'staffNote', 'updatedAt', 'unreadStaff',
+            'unreadCustomer', 'lastMessage', 'lastMessageAt'
+          ]))
+          // Ejecutivo: solo lo suyo y no puede reasignar
+          || (canSeeOrders(storeId) && resource.data.assignedTo == myEmail()
+              && validStatus() && onlyChanges([
+                'status', 'staffNote', 'updatedAt', 'unreadStaff', 'unreadCustomer',
+                'lastMessage', 'lastMessageAt'
+              ]))
+          // Cliente: solo marcar mensajes o cancelar mientras está "nuevo"
+          || (signedIn() && resource.data.customerUid == request.auth.uid
+              && onlyChanges(['status', 'updatedAt', 'unreadStaff', 'unreadCustomer', 'lastMessage', 'lastMessageAt'])
+              && (request.resource.data.status == resource.data.status
+                  || (resource.data.status == 'nuevo' && request.resource.data.status == 'cancelado')));
+
+        allow delete: if isSuper();
+
+        // ---------- Chat interno del pedido ----------
+        match /messages/{messageId} {
+          function canChat() {
+            let o = get(/databases/$(database)/documents/stores/$(storeId)/orders/$(orderId)).data;
+            return seesAllOrders(storeId)
+              || (canSeeOrders(storeId) && o.assignedTo == myEmail())
+              || (signedIn() && o.customerUid == request.auth.uid);
+          }
+          allow read: if canChat();
+          allow create: if canChat()
+            && request.resource.data.keys().hasOnly(['text', 'senderUid', 'senderName', 'fromStaff', 'createdAt'])
+            && request.resource.data.senderUid == request.auth.uid
+            && str(request.resource.data.text, 1, 1000)
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.fromStaff is bool
+            && (request.resource.data.fromStaff == false || canSeeOrders(storeId));
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    // ---------- Equipo (solo por invitación del super admin) ----------
+    match /staff/{email} {
+      allow read: if isSuper() || (verified() && myEmail() == email)
+        || (resource.data.get('storeId', '') != '' && isStoreAdmin(resource.data.storeId));
+      allow write: if isSuper();
+    }
+
+    // ---------- Perfil de clientes ----------
+    match /customers/{uid} {
+      allow read: if isSuper() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'email', 'createdAt', 'updatedAt'])
+        && str(request.resource.data.name, 1, 80)
+        && (!('phone' in request.resource.data) || str(request.resource.data.phone, 0, 25));
+      allow delete: if false;
+    }
+
+    // ---------- Todo lo demás: denegado ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

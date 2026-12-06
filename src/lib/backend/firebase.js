@@ -1,0 +1,293 @@
+// Backend real: Firebase Auth + Firestore + Storage + App Check
+import { initializeApp } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signOut as fbSignOut,
+} from 'firebase/auth'
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  where,
+  orderBy,
+  limit,
+  serverTimestamp,
+} from 'firebase/firestore'
+import { getStorage, ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage'
+import { firebaseConfig, RECAPTCHA_SITE_KEY } from '../config'
+import { compressImage } from '../images'
+
+const app = initializeApp(firebaseConfig)
+
+// App Check (reCAPTCHA v3 invisible). En la consola empieza en "Supervisión";
+// cuando todo funcione, pásalo a "Aplicar" para Firestore, Storage y Auth.
+if (RECAPTCHA_SITE_KEY) {
+  if (import.meta.env.DEV) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY),
+    isTokenAutoRefreshEnabled: true,
+  })
+}
+
+const auth = getAuth(app)
+auth.languageCode = 'es'
+const db = getFirestore(app)
+const storage = getStorage(app)
+
+const sortBy = (arr, fn) => [...arr].sort(fn)
+const snapList = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+const ms = (v) => (v?.toMillis ? v.toMillis() : typeof v === 'number' ? v : 0)
+
+function mapUser(u) {
+  if (!u) return null
+  return { uid: u.uid, email: (u.email || '').toLowerCase(), emailVerified: u.emailVerified, displayName: u.displayName || '' }
+}
+
+export const backend = {
+  mode: 'firebase',
+
+  // ---------------- Auth ----------------
+  onAuth(cb) {
+    return onAuthStateChanged(auth, (u) => cb(mapUser(u)))
+  },
+  async signIn(email, password) {
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password)
+    return mapUser(cred.user)
+  },
+  async signUp({ name, email, password, phone }) {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
+    await updateProfile(cred.user, { displayName: name })
+    await setDoc(doc(db, 'customers', cred.user.uid), {
+      name,
+      phone: phone || '',
+      email: email.trim().toLowerCase(),
+      createdAt: serverTimestamp(),
+    })
+    sendEmailVerification(cred.user).catch(() => {})
+    return mapUser(cred.user)
+  },
+  signOut() {
+    return fbSignOut(auth)
+  },
+  resetPassword(email) {
+    return sendPasswordResetEmail(auth, email.trim())
+  },
+  async resendVerification() {
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser)
+  },
+  /** Recarga el usuario y fuerza un token nuevo (para que las reglas vean email_verified). */
+  async reloadUser() {
+    if (!auth.currentUser) return null
+    await auth.currentUser.reload()
+    await auth.currentUser.getIdToken(true)
+    return mapUser(auth.currentUser)
+  },
+  async getStaff(email) {
+    if (!email) return null
+    try {
+      const s = await getDoc(doc(db, 'staff', email.toLowerCase()))
+      return s.exists() ? { id: s.id, ...s.data() } : null
+    } catch {
+      return null
+    }
+  },
+  async getCustomer(uid) {
+    try {
+      const s = await getDoc(doc(db, 'customers', uid))
+      return s.exists() ? s.data() : null
+    } catch {
+      return null
+    }
+  },
+  async saveCustomer(uid, data) {
+    const existing = await this.getCustomer(uid)
+    await setDoc(
+      doc(db, 'customers', uid),
+      existing ? { ...data, updatedAt: serverTimestamp() } : { ...data, createdAt: serverTimestamp() },
+      { merge: true }
+    )
+  },
+
+  // ---------------- Tiendas ----------------
+  subscribeStore(storeId, cb, onErr) {
+    return onSnapshot(
+      doc(db, 'stores', storeId),
+      (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null),
+      onErr
+    )
+  },
+  updateStore(storeId, patch) {
+    return updateDoc(doc(db, 'stores', storeId), { ...patch, updatedAt: serverTimestamp() })
+  },
+  createStore(storeId, data) {
+    return setDoc(doc(db, 'stores', storeId), {
+      ordersEnabled: true,
+      orderMode: 'ambos',
+      publicCatalog: true,
+      currency: 'USD',
+      cnyRate: 0.14,
+      shippingPerKg: 12,
+      defaultMargin: 40,
+      ...data,
+      updatedAt: serverTimestamp(),
+    })
+  },
+  async listStores() {
+    return snapList(await getDocs(collection(db, 'stores')))
+  },
+
+  // ---------------- Secciones ----------------
+  subscribeSections(storeId, cb, onErr) {
+    return onSnapshot(
+      collection(db, 'stores', storeId, 'sections'),
+      (snap) => cb(sortBy(snapList(snap), (a, b) => (a.order ?? 0) - (b.order ?? 0))),
+      onErr
+    )
+  },
+  async saveSection(storeId, data, id) {
+    const clean = { name: data.name, emoji: data.emoji || '', order: Number(data.order) || 0, active: !!data.active, updatedAt: serverTimestamp() }
+    if (id) await setDoc(doc(db, 'stores', storeId, 'sections', id), clean)
+    else await addDoc(collection(db, 'stores', storeId, 'sections'), clean)
+  },
+  deleteSection(storeId, id) {
+    return deleteDoc(doc(db, 'stores', storeId, 'sections', id))
+  },
+
+  // ---------------- Productos ----------------
+  subscribeProducts(storeId, { all = false } = {}, cb, onErr) {
+    const col = collection(db, 'stores', storeId, 'products')
+    const q = all ? col : query(col, where('active', '==', true))
+    return onSnapshot(q, (snap) => cb(sortBy(snapList(snap), (a, b) => ms(b.createdAt) - ms(a.createdAt))), onErr)
+  },
+  async getProduct(storeId, id) {
+    try {
+      const s = await getDoc(doc(db, 'stores', storeId, 'products', id))
+      return s.exists() ? { id: s.id, ...s.data() } : null
+    } catch {
+      return null
+    }
+  },
+  async saveProduct(storeId, data, id, uid) {
+    if (id) {
+      await updateDoc(doc(db, 'stores', storeId, 'products', id), { ...data, updatedAt: serverTimestamp() })
+      return id
+    }
+    const r = await addDoc(collection(db, 'stores', storeId, 'products'), {
+      ...data,
+      createdBy: uid || null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    return r.id
+  },
+  async deleteProduct(storeId, product) {
+    await deleteDoc(doc(db, 'stores', storeId, 'products', product.id))
+    deleteDoc(doc(db, 'stores', storeId, 'productCosts', product.id)).catch(() => {})
+    for (const img of product.images || []) if (img.path) this.deleteImage(img.path).catch(() => {})
+  },
+  async getProductCost(storeId, id) {
+    try {
+      const s = await getDoc(doc(db, 'stores', storeId, 'productCosts', id))
+      return s.exists() ? s.data() : null
+    } catch {
+      return null
+    }
+  },
+  saveProductCost(storeId, id, data) {
+    return setDoc(doc(db, 'stores', storeId, 'productCosts', id), { ...data, updatedAt: serverTimestamp() })
+  },
+  async uploadProductImage(storeId, file, onProgress) {
+    const small = await compressImage(file)
+    const ext = small.type === 'image/webp' ? 'webp' : (small.name.split('.').pop() || 'jpg').toLowerCase()
+    const path = `stores/${storeId}/products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+    const task = uploadBytesResumable(ref(storage, path), small, {
+      contentType: small.type,
+      cacheControl: 'public, max-age=31536000',
+    })
+    await new Promise((resolve, reject) => {
+      task.on('state_changed', (s) => onProgress?.(s.bytesTransferred / s.totalBytes), reject, resolve)
+    })
+    return { url: await getDownloadURL(task.snapshot.ref), path }
+  },
+  deleteImage(path) {
+    return deleteObject(ref(storage, path))
+  },
+
+  // ---------------- Pedidos ----------------
+  async createOrder(storeId, order) {
+    const r = await addDoc(collection(db, 'stores', storeId, 'orders'), {
+      ...order,
+      status: 'nuevo',
+      assignedTo: null,
+      unreadStaff: true,
+      unreadCustomer: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    return r.id
+  },
+  /** scope: 'all' (admin/jefe) | 'assigned' (ejecutivo) | 'mine' (cliente) */
+  subscribeOrders(storeId, { scope, uid, email }, cb, onErr) {
+    const col = collection(db, 'stores', storeId, 'orders')
+    let q
+    if (scope === 'all') q = query(col, orderBy('createdAt', 'desc'), limit(300))
+    else if (scope === 'assigned') q = query(col, where('assignedTo', '==', email))
+    else q = query(col, where('customerUid', '==', uid))
+    return onSnapshot(q, (snap) => cb(sortBy(snapList(snap), (a, b) => ms(b.createdAt) - ms(a.createdAt))), onErr)
+  },
+  subscribeOrder(storeId, id, cb, onErr) {
+    return onSnapshot(doc(db, 'stores', storeId, 'orders', id), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), onErr)
+  },
+  updateOrder(storeId, id, patch) {
+    return updateDoc(doc(db, 'stores', storeId, 'orders', id), { ...patch, updatedAt: serverTimestamp() })
+  },
+  subscribeMessages(storeId, orderId, cb, onErr) {
+    const q = query(collection(db, 'stores', storeId, 'orders', orderId, 'messages'), orderBy('createdAt', 'asc'), limit(500))
+    return onSnapshot(q, (snap) => cb(snapList(snap)), onErr)
+  },
+  async sendMessage(storeId, orderId, { text, senderUid, senderName, fromStaff }) {
+    await addDoc(collection(db, 'stores', storeId, 'orders', orderId, 'messages'), {
+      text,
+      senderUid,
+      senderName: senderName || '',
+      fromStaff: !!fromStaff,
+      createdAt: serverTimestamp(),
+    })
+    await updateDoc(doc(db, 'stores', storeId, 'orders', orderId), {
+      lastMessage: text.slice(0, 120),
+      lastMessageAt: serverTimestamp(),
+      unreadStaff: !fromStaff,
+      unreadCustomer: !!fromStaff,
+      updatedAt: serverTimestamp(),
+    })
+  },
+
+  // ---------------- Equipo ----------------
+  /** Super admin: todo el equipo. Admin de tienda: pasa storeId para ver solo el suyo. */
+  subscribeStaff(cb, onErr, storeId) {
+    const col = collection(db, 'staff')
+    const q = storeId ? query(col, where('storeId', '==', storeId)) : col
+    return onSnapshot(q, (snap) => cb(snapList(snap)), onErr)
+  },
+  saveStaff(email, data) {
+    return setDoc(doc(db, 'staff', email.trim().toLowerCase()), { ...data, updatedAt: serverTimestamp() }, { merge: true })
+  },
+  deleteStaff(email) {
+    return deleteDoc(doc(db, 'staff', email))
+  },
+}

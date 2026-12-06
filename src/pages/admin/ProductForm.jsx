@@ -1,0 +1,289 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import ImageUploader from '../../components/ImageUploader'
+import { Loader, Switch } from '../../components/ui'
+import { useAuth } from '../../context/AuthContext'
+import { useToast } from '../../context/ToastContext'
+import { backend } from '../../lib/backend'
+import { friendlyError, money, splitList } from '../../lib/format'
+import { useAdmin } from './adminContext'
+
+const EMPTY = {
+  name: '',
+  description: '',
+  price: '',
+  comparePrice: '',
+  sectionIds: [],
+  images: [],
+  sizes: '',
+  colors: '',
+  tags: '',
+  status: 'disponible',
+  etaDays: '',
+  featured: false,
+  active: true,
+}
+
+export default function ProductForm() {
+  const { id } = useParams()
+  const isNew = !id
+  const { storeId, store } = useAdmin()
+  const { user } = useAuth()
+  const toast = useToast()
+  const nav = useNavigate()
+  const [form, setForm] = useState(EMPTY)
+  const [originalPaths, setOriginalPaths] = useState([])
+  const [cost, setCost] = useState({ costCny: '', weightKg: '', oopbuyUrl: '', notes: '' })
+  const [sections, setSections] = useState([])
+  const [loading, setLoading] = useState(!isNew)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const currency = store?.currency || 'USD'
+
+  useEffect(() => backend.subscribeSections(storeId, setSections, () => {}), [storeId])
+
+  useEffect(() => {
+    if (isNew) return
+    Promise.all([backend.getProduct(storeId, id), backend.getProductCost(storeId, id)]).then(([p, c]) => {
+      if (!p) {
+        toast('Producto no encontrado', 'error')
+        return nav('/admin/productos')
+      }
+      setForm({
+        ...EMPTY,
+        ...p,
+        price: p.price ?? '',
+        comparePrice: p.comparePrice ?? '',
+        etaDays: p.etaDays || '',
+        sizes: (p.sizes || []).join(', '),
+        colors: (p.colors || []).join(', '),
+        tags: (p.tags || []).join(', '),
+      })
+      setOriginalPaths((p.images || []).map((i) => i.path).filter(Boolean))
+      if (c) setCost({ costCny: c.costCny ?? '', weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
+      setLoading(false)
+    })
+  }, [id, isNew, storeId, nav, toast])
+
+  const set = (k) => (e) => setForm({ ...form, [k]: e?.target ? e.target.value : e })
+  const toggleSection = (sid) =>
+    setForm((f) => ({ ...f, sectionIds: f.sectionIds.includes(sid) ? f.sectionIds.filter((x) => x !== sid) : [...f.sectionIds, sid] }))
+
+  // ---- Calculadora Oopbuy ----
+  const rate = Number(store?.cnyRate) || 0.14
+  const perKg = Number(store?.shippingPerKg) || 0
+  const margin = Number(store?.defaultMargin) || 40
+  const baseCost = (Number(cost.costCny) || 0) * rate + (Number(cost.weightKg) || 0) * perKg
+  const suggestedRaw = baseCost * (1 + margin / 100)
+  const suggested = suggestedRaw > 1 ? Math.ceil(suggestedRaw) - 0.1 : suggestedRaw
+  const profit = (Number(form.price) || 0) - baseCost
+
+  async function save(e) {
+    e.preventDefault()
+    setError('')
+    const price = Number(form.price)
+    if (!form.name.trim()) return setError('Ponle un nombre al producto.')
+    if (!(price >= 0) || form.price === '') return setError('Escribe un precio válido.')
+    if (!form.images.length) return setError('Agrega al menos una foto.')
+    const compare = form.comparePrice === '' ? null : Number(form.comparePrice)
+    const data = {
+      name: form.name.trim().slice(0, 120),
+      description: form.description.trim().slice(0, 4000),
+      price: Math.round(price * 100) / 100,
+      comparePrice: compare && compare > price ? Math.round(compare * 100) / 100 : null,
+      sectionIds: form.sectionIds.slice(0, 12),
+      images: form.images.slice(0, 10).map((i) => ({ url: i.url, path: i.path || '' })),
+      sizes: splitList(form.sizes),
+      colors: splitList(form.colors),
+      tags: splitList(form.tags.toLowerCase()),
+      status: form.status,
+      etaDays: form.status === 'encargo' ? Number(form.etaDays) || 0 : 0,
+      featured: !!form.featured,
+      active: !!form.active,
+    }
+    setSaving(true)
+    try {
+      const pid = await backend.saveProduct(storeId, data, id, user.uid)
+      if (cost.costCny !== '' || cost.weightKg !== '' || cost.oopbuyUrl || cost.notes) {
+        await backend.saveProductCost(storeId, pid, {
+          costCny: Number(cost.costCny) || 0,
+          weightKg: Number(cost.weightKg) || 0,
+          oopbuyUrl: cost.oopbuyUrl.trim().slice(0, 500),
+          notes: cost.notes.trim().slice(0, 1000),
+          baseCostUsd: Math.round(baseCost * 100) / 100,
+        })
+      }
+      // Borra de Storage las fotos que quitaste
+      const kept = new Set(data.images.map((i) => i.path))
+      originalPaths.filter((p) => !kept.has(p)).forEach((p) => backend.deleteImage(p).catch(() => {}))
+      toast(isNew ? 'Producto creado 🎉' : 'Cambios guardados')
+      nav('/admin/productos')
+    } catch (err) {
+      setError(friendlyError(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) return <Loader />
+
+  return (
+    <form onSubmit={save}>
+      <div className="admin-head">
+        <div>
+          <Link to="/admin/productos" className="btn btn-ghost btn-sm">
+            ← Productos
+          </Link>
+          <h1 style={{ fontSize: '2rem', margin: '6px 0 0' }}>{isNew ? 'Nuevo producto' : 'Editar producto'}</h1>
+        </div>
+        <button className="btn btn-primary" disabled={saving}>
+          {saving ? 'Guardando…' : 'Guardar'}
+        </button>
+      </div>
+
+      <div className="product-layout" style={{ gridTemplateColumns: '1.3fr 1fr' }}>
+        <div className="stack">
+          <div className="glass card stack">
+            <h3 style={{ margin: 0 }}>Fotos</h3>
+            <ImageUploader storeId={storeId} images={form.images} onChange={(images) => setForm((f) => ({ ...f, images }))} />
+          </div>
+
+          <div className="glass card stack">
+            <label className="field">
+              <span>Nombre</span>
+              <input className="input" value={form.name} onChange={set('name')} maxLength={120} placeholder="Ej: Vestido lino celeste" />
+            </label>
+            <label className="field">
+              <span>Descripción</span>
+              <textarea className="textarea" value={form.description} onChange={set('description')} maxLength={4000} placeholder="Tela, medidas, cómo queda, cuidados…" />
+            </label>
+            <div className="form-grid">
+              <label className="field">
+                <span>Tallas</span>
+                <input className="input" value={form.sizes} onChange={set('sizes')} placeholder="S, M, L" />
+                <small>Separadas por coma</small>
+              </label>
+              <label className="field">
+                <span>Colores</span>
+                <input className="input" value={form.colors} onChange={set('colors')} placeholder="Celeste, Blanco" />
+                <small>Separados por coma</small>
+              </label>
+            </div>
+            <label className="field">
+              <span>Etiquetas</span>
+              <input className="input" value={form.tags} onChange={set('tags')} placeholder="nuevo, top ventas" />
+              <small>“nuevo” muestra la etiqueta Nuevo en la tarjeta</small>
+            </label>
+          </div>
+        </div>
+
+        <div className="stack">
+          <div className="glass card stack">
+            <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <label className="field">
+                <span>Precio ({currency})</span>
+                <input className="input" type="number" step="0.01" min="0" value={form.price} onChange={set('price')} />
+              </label>
+              <label className="field">
+                <span>Precio antes</span>
+                <input className="input" type="number" step="0.01" min="0" value={form.comparePrice} onChange={set('comparePrice')} placeholder="Opcional" />
+              </label>
+            </div>
+            <label className="field">
+              <span>Disponibilidad</span>
+              <select className="select" value={form.status} onChange={set('status')}>
+                <option value="disponible">Disponible (lo tengo)</option>
+                <option value="encargo">Por encargo (se pide a Oopbuy)</option>
+                <option value="agotado">Agotado</option>
+              </select>
+            </label>
+            {form.status === 'encargo' && (
+              <label className="field">
+                <span>Días aprox. de llegada</span>
+                <input className="input" type="number" min="0" value={form.etaDays} onChange={set('etaDays')} placeholder="15" />
+              </label>
+            )}
+            <Switch checked={form.active} onChange={(v) => setForm({ ...form, active: v })}>
+              Visible en el catálogo
+            </Switch>
+            <Switch checked={form.featured} onChange={(v) => setForm({ ...form, featured: v })}>
+              ⭐ Destacado
+            </Switch>
+          </div>
+
+          <div className="glass card stack">
+            <h3 style={{ margin: 0 }}>Secciones</h3>
+            {sections.length === 0 ? (
+              <p className="small muted" style={{ margin: 0 }}>
+                Crea secciones primero en <Link to="/admin/secciones">Secciones</Link>.
+              </p>
+            ) : (
+              <div className="row" style={{ gap: 8 }}>
+                {sections.map((s) => (
+                  <button type="button" key={s.id} className={`chip chip-option ${form.sectionIds.includes(s.id) ? 'active' : ''}`} onClick={() => toggleSection(s.id)}>
+                    {s.emoji} {s.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="calc stack">
+            <div className="row between">
+              <h3 style={{ margin: 0 }}>🧮 Calculadora Oopbuy</h3>
+              <span className="badge badge-muted">Privado</span>
+            </div>
+            <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <label className="field">
+                <span>Costo (¥ CNY)</span>
+                <input className="input" type="number" step="0.01" min="0" value={cost.costCny} onChange={(e) => setCost({ ...cost, costCny: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Peso (kg)</span>
+                <input className="input" type="number" step="0.01" min="0" value={cost.weightKg} onChange={(e) => setCost({ ...cost, weightKg: e.target.value })} />
+              </label>
+            </div>
+            <label className="field">
+              <span>Enlace en Oopbuy</span>
+              <input className="input" value={cost.oopbuyUrl} onChange={(e) => setCost({ ...cost, oopbuyUrl: e.target.value })} placeholder="https://…" />
+            </label>
+            <div className="small muted">
+              Tasa ¥1 = {money(rate, currency)} · Envío {money(perKg, currency)}/kg · Margen {margin}% <Link to="/admin/ajustes">(cambiar)</Link>
+            </div>
+            <div className="row between">
+              <div>
+                <div className="small muted">Costo puesto aquí</div>
+                <strong>{money(baseCost, currency)}</strong>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div className="small muted">Precio sugerido</div>
+                <div className="calc-result">{money(suggested, currency)}</div>
+              </div>
+            </div>
+            {baseCost > 0 && (
+              <div className="row between">
+                <button type="button" className="btn btn-soft btn-sm" onClick={() => setForm({ ...form, price: suggested.toFixed(2) })}>
+                  Usar precio sugerido
+                </button>
+                {form.price !== '' && (
+                  <span className="small" style={{ color: profit >= 0 ? '#18805b' : '#c2385d', fontWeight: 700 }}>
+                    Ganancia: {money(profit, currency)}
+                  </span>
+                )}
+              </div>
+            )}
+            <label className="field">
+              <span>Notas internas</span>
+              <input className="input" value={cost.notes} onChange={(e) => setCost({ ...cost, notes: e.target.value })} placeholder="Proveedor, lote, etc." />
+            </label>
+          </div>
+
+          {error && <div className="error-box">{error}</div>}
+          <button className="btn btn-primary btn-block" disabled={saving}>
+            {saving ? 'Guardando…' : isNew ? 'Crear producto' : 'Guardar cambios'}
+          </button>
+        </div>
+      </div>
+    </form>
+  )
+}
