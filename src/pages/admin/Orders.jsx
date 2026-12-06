@@ -32,7 +32,7 @@ export default function Orders() {
           {!seesAllOrders && <p className="small" style={{ margin: 0 }}>Ves solo los pedidos asignados a ti.</p>}
         </div>
       </div>
-      <div className="chips">
+      <div className="chips" onClick={(e) => e.target.closest('.chip')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })}>
         <button className={`chip ${status === 'activos' ? 'active' : ''}`} onClick={() => setStatus('activos')}>
           En curso
         </button>
