@@ -34,6 +34,7 @@ export default function ProductForm() {
   const [form, setForm] = useState(EMPTY)
   const [originalImages, setOriginalImages] = useState([])
   const seenImages = useRef(new Map()) // fotos subidas en esta edición
+  const [calcOpen, setCalcOpen] = useState(false)
   const [cost, setCost] = useState({ costCny: '', weightKg: '', oopbuyUrl: '', notes: '' })
   const [sections, setSections] = useState([])
   const [loading, setLoading] = useState(!isNew)
@@ -61,7 +62,10 @@ export default function ProductForm() {
         tags: (p.tags || []).join(', '),
       })
       setOriginalImages(p.images || [])
-      if (c) setCost({ costCny: c.costCny ?? '', weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
+      if (c) {
+        setCost({ costCny: c.costCny ?? '', weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
+        setCalcOpen(!!(c.costCny || c.weightKg || c.oopbuyUrl || c.notes))
+      }
       setLoading(false)
     })
   }, [id, isNew, storeId, nav, toast])
@@ -190,14 +194,17 @@ export default function ProductForm() {
           <div className="glass card stack">
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <label className="field">
-                <span>Precio ({currency})</span>
-                <input className="input" type="number" step="0.01" min="0" value={form.price} onChange={set('price')} />
+                <span>Precio de venta ({currency})</span>
+                <input className="input" type="number" step="0.01" min="0" value={form.price} onChange={set('price')} placeholder="0.00" style={{ fontWeight: 700, fontSize: '1.1rem' }} />
               </label>
               <label className="field">
                 <span>Precio antes</span>
                 <input className="input" type="number" step="0.01" min="0" value={form.comparePrice} onChange={set('comparePrice')} placeholder="Opcional" />
               </label>
             </div>
+            <small className="muted" style={{ marginTop: -6 }}>
+              El precio final que verá el cliente, ya con tu envío y tu ganancia. Lo decides tú. “Precio antes” sirve para mostrar una oferta tachada.
+            </small>
             <label className="field">
               <span>Disponibilidad</span>
               <select className="select" value={form.status} onChange={set('status')}>
@@ -237,11 +244,14 @@ export default function ProductForm() {
             )}
           </div>
 
-          <div className="calc stack">
-            <div className="row between">
-              <h3 style={{ margin: 0 }}>🧮 Calculadora Oopbuy</h3>
-              <span className="badge badge-muted">Privado</span>
-            </div>
+          <details className="calc stack" open={calcOpen} onToggle={(e) => setCalcOpen(e.currentTarget.open)}>
+            <summary className="row between" style={{ cursor: 'pointer', listStyle: 'none' }}>
+              <h3 style={{ margin: 0 }}>🧮 Ayuda para calcular (opcional)</h3>
+              <span className="badge badge-muted">{calcOpen ? 'Privado ▲' : 'Abrir ▼'}</span>
+            </summary>
+            <p className="small" style={{ margin: '10px 0 0' }}>
+              Solo te sugiere un precio. Nada de esto lo ve el cliente y no cambia tu precio a menos que toques “Usar precio sugerido”.
+            </p>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <label className="field">
                 <span>Costo (¥ CNY)</span>
@@ -285,7 +295,7 @@ export default function ProductForm() {
               <span>Notas internas</span>
               <input className="input" value={cost.notes} onChange={(e) => setCost({ ...cost, notes: e.target.value })} placeholder="Proveedor, lote, etc." />
             </label>
-          </div>
+          </details>
 
           {error && <div className="error-box">{error}</div>}
           <button className="btn btn-primary btn-block" disabled={saving}>

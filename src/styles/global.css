@@ -371,3 +371,4 @@ p { line-height: 1.6; margin: 0 0 1em; color: var(--ink-2); }
   .header .btn-sm { padding: 7px 12px; }
   .toolbar .select { flex: 1; }
 }
+.calc summary::-webkit-details-marker { display: none; }
