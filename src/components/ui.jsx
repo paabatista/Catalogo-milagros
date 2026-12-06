@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { ORDER_STATUS, PRODUCT_STATUS } from '../lib/config'
+import { ORDER_STATUS, PRODUCT_STATUS, statusLabel } from '../lib/config'
 
 export function Loader() {
   return (
@@ -43,11 +43,11 @@ export function Modal({ open, onClose, children, labelledBy }) {
   )
 }
 
-export function StatusPill({ status }) {
+export function StatusPill({ status, staff = false }) {
   const s = ORDER_STATUS[status] || ORDER_STATUS.nuevo
   return (
     <span className="status-pill" style={{ background: s.color }}>
-      {s.icon} {s.label}
+      {s.icon} {statusLabel(status, staff)}
     </span>
   )
 }
@@ -83,7 +83,7 @@ export function Qty({ value, onChange, min = 1 }) {
 }
 
 const STEPS = ['nuevo', 'confirmado', 'comprado', 'en_camino', 'listo', 'entregado']
-export function OrderTimeline({ status }) {
+export function OrderTimeline({ status, staff = false }) {
   if (status === 'cancelado') return <StatusPill status="cancelado" />
   const idx = STEPS.indexOf(status)
   return (
@@ -91,7 +91,7 @@ export function OrderTimeline({ status }) {
       {STEPS.map((s, i) => (
         <div key={s} className={`step ${i <= idx ? 'done' : ''}`}>
           <i />
-          {ORDER_STATUS[s].label}
+          {statusLabel(s, staff)}
         </div>
       ))}
     </div>

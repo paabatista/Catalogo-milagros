@@ -39,11 +39,18 @@ export const ROLES = {
 export const ORDER_STATUS = {
   nuevo: { label: 'Nuevo', color: '#3a9be0', icon: '✨' },
   confirmado: { label: 'Confirmado', color: '#7b6cf0', icon: '💜' },
-  comprado: { label: 'Comprado en Oopbuy', color: '#c56cf0', icon: '🛍️' },
+  // El cliente ve "Encargado"; solo el equipo ve que se compró en Oopbuy
+  comprado: { label: 'Encargado', staffLabel: 'Comprado en Oopbuy', color: '#c56cf0', icon: '🛍️' },
   en_camino: { label: 'En camino', color: '#f0a33a', icon: '✈️' },
   listo: { label: 'Listo para entregar', color: '#2fb889', icon: '🎀' },
   entregado: { label: 'Entregado', color: '#1f8f68', icon: '🌸' },
   cancelado: { label: 'Cancelado', color: '#e0607e', icon: '✖' },
+}
+
+/** Nombre del estado: el equipo ve el detalle interno, el cliente el nombre neutro. */
+export const statusLabel = (key, staff = false) => {
+  const s = ORDER_STATUS[key] || ORDER_STATUS.nuevo
+  return (staff && s.staffLabel) || s.label
 }
 
 export const PRODUCT_STATUS = {

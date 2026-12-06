@@ -87,7 +87,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <strong>{money(o.total, currency)}</strong>
-                  <StatusPill status={o.status} />
+                  <StatusPill status={o.status} staff />
                 </Link>
               ))}
             </div>

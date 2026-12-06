@@ -38,7 +38,7 @@ export default function Orders() {
         </button>
         {Object.entries(ORDER_STATUS).map(([k, v]) => (
           <button key={k} className={`chip ${status === k ? 'active' : ''}`} onClick={() => setStatus(k)}>
-            {v.icon} {v.label} {countBy(k) > 0 && <span className="muted">({countBy(k)})</span>}
+            {v.icon} {v.staffLabel || v.label} {countBy(k) > 0 && <span className="muted">({countBy(k)})</span>}
           </button>
         ))}
         <button className={`chip ${status === 'todos' ? 'active' : ''}`} onClick={() => setStatus('todos')}>
@@ -69,7 +69,7 @@ export default function Orders() {
                 {o.lastMessage && <div className="small" style={{ color: 'var(--ink-2)' }}>💬 {o.lastMessage}</div>}
               </div>
               <strong>{money(o.total, currency)}</strong>
-              <StatusPill status={o.status} />
+              <StatusPill status={o.status} staff />
             </Link>
           ))}
         </div>

@@ -47,20 +47,20 @@ export default function OrderDetail() {
           <h1 style={{ fontSize: '2rem', margin: '6px 0 0' }}>Pedido #{order.code}</h1>
           <span className="muted small">{dateTime(order.createdAt)}</span>
         </div>
-        <StatusPill status={order.status} />
+        <StatusPill status={order.status} staff />
       </div>
 
       <div className="product-layout" style={{ gridTemplateColumns: '1.1fr 1fr' }}>
         <div className="stack">
           <div className="glass card stack">
-            <OrderTimeline status={order.status} />
+            <OrderTimeline status={order.status} staff />
             <div className="form-grid">
               <label className="field">
                 <span>Estado</span>
                 <select className="select" value={order.status} onChange={(e) => update({ status: e.target.value }, 'Estado actualizado')}>
                   {Object.entries(ORDER_STATUS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v.icon} {v.label}
+                      {v.icon} {v.staffLabel || v.label}
                     </option>
                   ))}
                 </select>
