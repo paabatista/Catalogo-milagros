@@ -65,7 +65,7 @@ service cloud.firestore {
       allow update: if validStore(request.resource.data) && (
         isSuper() || (isStoreAdmin(storeId) && onlyChanges([
           'name', 'tagline', 'whatsapp', 'currency', 'ordersEnabled', 'orderMode',
-          'publicCatalog', 'cnyRate', 'shippingPerKg', 'defaultMargin',
+          'publicCatalog', 'cnyRate', 'usdRate', 'eurRate', 'shippingPerKg', 'defaultMargin',
           'instagram', 'announcement', 'updatedAt'
         ]))
       );

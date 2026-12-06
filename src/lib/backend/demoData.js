@@ -27,6 +27,8 @@ export function seed() {
         orderMode: 'ambos',
         publicCatalog: true,
         cnyRate: 0.14,
+        usdRate: 1,
+        eurRate: 1.16,
         shippingPerKg: 12,
         defaultMargin: 40,
         instagram: '',

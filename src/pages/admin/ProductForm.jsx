@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
 import { friendlyError, money, splitList } from '../../lib/format'
+import { COST_CURRENCIES, rateTo } from '../../lib/rates'
 import { useAdmin } from './adminContext'
 
 const EMPTY = {
@@ -35,7 +36,13 @@ export default function ProductForm() {
   const [originalImages, setOriginalImages] = useState([])
   const seenImages = useRef(new Map()) // fotos subidas en esta edición
   const [calcOpen, setCalcOpen] = useState(false)
-  const [cost, setCost] = useState({ costCny: '', weightKg: '', oopbuyUrl: '', notes: '' })
+  const [cost, setCost] = useState(() => ({
+    amount: '',
+    currency: localStorage.getItem('mily:costCurrency') || 'USD',
+    weightKg: '',
+    oopbuyUrl: '',
+    notes: '',
+  }))
   const [sections, setSections] = useState([])
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
@@ -63,8 +70,11 @@ export default function ProductForm() {
       })
       setOriginalImages(p.images || [])
       if (c) {
-        setCost({ costCny: c.costCny ?? '', weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
-        setCalcOpen(!!(c.costCny || c.weightKg || c.oopbuyUrl || c.notes))
+        // Los productos viejos solo tenían costCny (yuanes)
+        const amount = c.costAmount ?? c.costCny ?? ''
+        const currency = c.costCurrency || (c.costCny != null ? 'CNY' : 'USD')
+        setCost({ amount, currency, weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
+        setCalcOpen(!!(amount || c.weightKg || c.oopbuyUrl || c.notes))
       }
       setLoading(false)
     })
@@ -75,10 +85,15 @@ export default function ProductForm() {
     setForm((f) => ({ ...f, sectionIds: f.sectionIds.includes(sid) ? f.sectionIds.filter((x) => x !== sid) : [...f.sectionIds, sid] }))
 
   // ---- Calculadora Oopbuy ----
-  const rate = Number(store?.cnyRate) || 0.14
+  const costCur = COST_CURRENCIES[cost.currency] ? cost.currency : 'USD'
+  const rate = rateTo(store, costCur)
   const perKg = Number(store?.shippingPerKg) || 0
   const margin = Number(store?.defaultMargin) || 40
-  const baseCost = (Number(cost.costCny) || 0) * rate + (Number(cost.weightKg) || 0) * perKg
+  const baseCost = (Number(cost.amount) || 0) * rate + (Number(cost.weightKg) || 0) * perKg
+  const pickCostCurrency = (c) => {
+    localStorage.setItem('mily:costCurrency', c)
+    setCost((x) => ({ ...x, currency: c }))
+  }
   const suggestedRaw = baseCost * (1 + margin / 100)
   const suggested = suggestedRaw > 1 ? Math.ceil(suggestedRaw) - 0.1 : suggestedRaw
   const profit = (Number(form.price) || 0) - baseCost
@@ -109,9 +124,11 @@ export default function ProductForm() {
     setSaving(true)
     try {
       const pid = await backend.saveProduct(storeId, data, id, user.uid)
-      if (cost.costCny !== '' || cost.weightKg !== '' || cost.oopbuyUrl || cost.notes) {
+      if (cost.amount !== '' || cost.weightKg !== '' || cost.oopbuyUrl || cost.notes) {
         await backend.saveProductCost(storeId, pid, {
-          costCny: Number(cost.costCny) || 0,
+          costAmount: Number(cost.amount) || 0,
+          costCurrency: costCur,
+          costCny: costCur === 'CNY' ? Number(cost.amount) || 0 : null,
           weightKg: Number(cost.weightKg) || 0,
           oopbuyUrl: cost.oopbuyUrl.trim().slice(0, 500),
           notes: cost.notes.trim().slice(0, 1000),
@@ -252,10 +269,27 @@ export default function ProductForm() {
             <p className="small" style={{ margin: '10px 0 0' }}>
               Solo te sugiere un precio. Nada de esto lo ve el cliente y no cambia tu precio a menos que toques “Usar precio sugerido”.
             </p>
+            <div className="field">
+              <span>¿En qué moneda te salió el precio?</span>
+              <div className="row" style={{ gap: 6 }} role="radiogroup" aria-label="Moneda del costo">
+                {Object.entries(COST_CURRENCIES).map(([k, v]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={costCur === k}
+                    className={`chip chip-option ${costCur === k ? 'active' : ''}`}
+                    onClick={() => pickCostCurrency(k)}
+                  >
+                    {v.symbol} {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <label className="field">
-                <span>Costo (¥ CNY)</span>
-                <input className="input" type="number" step="0.01" min="0" value={cost.costCny} onChange={(e) => setCost({ ...cost, costCny: e.target.value })} />
+                <span>Costo ({COST_CURRENCIES[costCur].symbol})</span>
+                <input className="input" type="number" step="0.01" min="0" inputMode="decimal" value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} />
               </label>
               <label className="field">
                 <span>Peso (kg)</span>
@@ -267,7 +301,8 @@ export default function ProductForm() {
               <input className="input" value={cost.oopbuyUrl} onChange={(e) => setCost({ ...cost, oopbuyUrl: e.target.value })} placeholder="https://…" />
             </label>
             <div className="small muted">
-              Tasa ¥1 = {money(rate, currency)} · Envío {money(perKg, currency)}/kg · Margen {margin}% <Link to="/admin/ajustes">(cambiar)</Link>
+              {rate !== 1 && <>Tasa {COST_CURRENCIES[costCur].symbol}1 = {money(rate, currency)} · </>}
+              Envío {money(perKg, currency)}/kg · Margen {margin}% <Link to="/admin/ajustes">(cambiar)</Link>
             </div>
             <div className="row between">
               <div>

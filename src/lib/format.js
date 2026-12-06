@@ -75,5 +75,8 @@ export function friendlyError(err) {
       'La clave de Firebase de la web no es válida. Revisa VITE_FIREBASE_API_KEY en Vercel y vuelve a publicar.',
     'storage/unauthorized': 'No tienes permiso para subir archivos.',
   }
-  return map[code] || err?.message || 'Ocurrió un error. Inténtalo de nuevo.'
+  const msg = err?.message || ''
+  if (/client token/i.test(msg))
+    return 'No se pudo subir la foto: falta conectar el almacenamiento de fotos (Vercel Blob) o no tienes permiso para editar el catálogo.'
+  return map[code] || msg || 'Ocurrió un error. Inténtalo de nuevo.'
 }

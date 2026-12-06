@@ -203,6 +203,8 @@ export const backend = {
       publicCatalog: true,
       currency: 'USD',
       cnyRate: 0.14,
+      usdRate: 1,
+      eurRate: 1.16,
       shippingPerKg: 12,
       defaultMargin: 40,
       ...data,

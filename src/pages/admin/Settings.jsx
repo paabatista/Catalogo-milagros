@@ -4,9 +4,10 @@ import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
 import { IS_DEMO } from '../../lib/config'
 import { friendlyError } from '../../lib/format'
+import { DEFAULT_RATES, needsRate } from '../../lib/rates'
 import { useAdmin } from './adminContext'
 
-const FIELDS = ['name', 'tagline', 'announcement', 'whatsapp', 'instagram', 'currency', 'orderMode', 'ordersEnabled', 'publicCatalog', 'cnyRate', 'shippingPerKg', 'defaultMargin']
+const FIELDS = ['name', 'tagline', 'announcement', 'whatsapp', 'instagram', 'currency', 'orderMode', 'ordersEnabled', 'publicCatalog', 'cnyRate', 'usdRate', 'eurRate', 'shippingPerKg', 'defaultMargin']
 
 export default function Settings() {
   const { storeId, store } = useAdmin()
@@ -38,7 +39,9 @@ export default function Settings() {
         orderMode: form.orderMode || 'ambos',
         ordersEnabled: form.ordersEnabled !== false,
         publicCatalog: form.publicCatalog !== false,
-        cnyRate: Number(form.cnyRate) || 0.14,
+        cnyRate: Number(form.cnyRate) || DEFAULT_RATES.cnyRate,
+        usdRate: Number(form.usdRate) || DEFAULT_RATES.usdRate,
+        eurRate: Number(form.eurRate) || DEFAULT_RATES.eurRate,
         shippingPerKg: Number(form.shippingPerKg) || 0,
         defaultMargin: Number(form.defaultMargin) || 0,
       })
@@ -120,11 +123,28 @@ export default function Settings() {
 
         <div className="glass card stack">
           <h3 style={{ margin: 0 }}>🧮 Calculadora Oopbuy</h3>
+          <p className="small" style={{ margin: 0 }}>
+            Las tasas pasan el costo (en dólares, yuanes o euros) a la moneda de tu tienda. Si es la misma moneda de tu tienda, no hace falta tasa.
+          </p>
           <div className="form-grid">
-            <label className="field">
-              <span>Tasa: ¥1 CNY = ? {form.currency}</span>
-              <input className="input" type="number" step="0.0001" min="0" value={form.cnyRate} onChange={set('cnyRate')} />
-            </label>
+            {needsRate(form, 'CNY') && (
+              <label className="field">
+                <span>Tasa: ¥1 yuan = ? {form.currency}</span>
+                <input className="input" type="number" step="0.0001" min="0" value={form.cnyRate} placeholder={String(DEFAULT_RATES.cnyRate)} onChange={set('cnyRate')} />
+              </label>
+            )}
+            {needsRate(form, 'USD') && (
+              <label className="field">
+                <span>Tasa: US$1 dólar = ? {form.currency}</span>
+                <input className="input" type="number" step="0.0001" min="0" value={form.usdRate} placeholder={String(DEFAULT_RATES.usdRate)} onChange={set('usdRate')} />
+              </label>
+            )}
+            {needsRate(form, 'EUR') && (
+              <label className="field">
+                <span>Tasa: €1 euro = ? {form.currency}</span>
+                <input className="input" type="number" step="0.0001" min="0" value={form.eurRate} placeholder={String(DEFAULT_RATES.eurRate)} onChange={set('eurRate')} />
+              </label>
+            )}
             <label className="field">
               <span>Envío por kg ({form.currency})</span>
               <input className="input" type="number" step="0.01" min="0" value={form.shippingPerKg} onChange={set('shippingPerKg')} />
