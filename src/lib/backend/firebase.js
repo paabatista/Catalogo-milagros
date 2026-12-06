@@ -287,10 +287,22 @@ export const backend = {
     const base = `stores/${storeId}/products/${Date.now()}-${rnd}`
     const ext = (f) => (f.type === 'image/webp' ? 'webp' : (f.name.split('.').pop() || 'jpg').toLowerCase())
     const opts = { access: 'public', handleUploadUrl: '/api/upload-image', clientPayload }
-    const [big, small] = await Promise.all([
-      uploadPresigned(`${base}.${ext(full)}`, full, { ...opts, contentType: full.type, onUploadProgress: (p) => onProgress?.(p.percentage / 100) }),
-      uploadPresigned(`${base}-mini.${ext(thumb)}`, thumb, { ...opts, contentType: thumb.type }),
-    ])
+    let big, small
+    try {
+      ;[big, small] = await Promise.all([
+        uploadPresigned(`${base}.${ext(full)}`, full, { ...opts, contentType: full.type, onUploadProgress: (p) => onProgress?.(p.percentage / 100) }),
+        uploadPresigned(`${base}-mini.${ext(thumb)}`, thumb, { ...opts, contentType: thumb.type }),
+      ])
+    } catch (err) {
+      // La librería solo dice "Failed to retrieve…": preguntamos al servidor el motivo real
+      const res = await fetch('/api/upload-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'blob.generate-presigned-url', payload: { pathname: `${base}-check.webp`, clientPayload, multipart: false } }),
+      }).catch(() => null)
+      const reason = res && !res.ok ? (await res.json().catch(() => ({}))).error : ''
+      throw reason ? new Error(`No se pudo subir la foto: ${reason}`) : err
+    }
     return { url: big.url, thumb: small.url, path: '' }
   },
   /** Borra fotos de Vercel Blob (el servidor verifica que seas del equipo). */
