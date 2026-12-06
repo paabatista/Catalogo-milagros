@@ -90,6 +90,10 @@ export function AuthProvider({ children }) {
         markActive()
         return backend.signIn(email, password)
       },
+      async signInWithGoogle() {
+        markActive()
+        return backend.signInWithGoogle()
+      },
       async signUp(data) {
         markActive()
         return backend.signUp(data)

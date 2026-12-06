@@ -85,6 +85,13 @@ export const backend = {
     save()
     return currentUser()
   },
+  /** Demo: simula Google entrando como la clienta de prueba. */
+  async signInWithGoogle() {
+    await wait(300)
+    data.session = 'cliente@demo.com'
+    save()
+    return currentUser()
+  },
   async signOut() {
     data.session = null
     save()

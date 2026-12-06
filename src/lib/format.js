@@ -65,6 +65,10 @@ export function friendlyError(err) {
     'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
     'auth/network-request-failed': 'Sin conexión. Revisa tu internet.',
     'permission-denied': 'No tienes permiso para hacer esto.',
+    'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes e inténtalo de nuevo.',
+    'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).',
+    'auth/operation-not-allowed': 'Este método de inicio de sesión no está activado en Firebase.',
+    'auth/account-exists-with-different-credential': 'Ese correo ya tiene cuenta con contraseña. Entra con tu correo y contraseña.',
     'storage/unauthorized': 'No tienes permiso para subir archivos.',
   }
   return map[code] || err?.message || 'Ocurrió un error. Inténtalo de nuevo.'

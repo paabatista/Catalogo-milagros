@@ -11,6 +11,10 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signOut as fbSignOut,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
 } from 'firebase/auth'
 import {
   getFirestore,
@@ -48,6 +52,27 @@ if (RECAPTCHA_SITE_KEY) {
 const auth = getAuth(app)
 auth.languageCode = 'es'
 const db = getFirestore(app)
+
+// Si se entró con Google por redirección, completa el perfil al volver
+getRedirectResult(auth)
+  .then((r) => r?.user && ensureCustomerProfile(r.user))
+  .catch(() => {})
+
+/** Crea el perfil de cliente la primera vez que alguien entra con Google. */
+async function ensureCustomerProfile(u) {
+  try {
+    const refDoc = doc(db, 'customers', u.uid)
+    if ((await getDoc(refDoc)).exists()) return
+    await setDoc(refDoc, {
+      name: (u.displayName || u.email?.split('@')[0] || 'Cliente').slice(0, 80),
+      phone: (u.phoneNumber || '').slice(0, 25),
+      email: (u.email || '').toLowerCase(),
+      createdAt: serverTimestamp(),
+    })
+  } catch {
+    /* el perfil es opcional: se completa al hacer el primer pedido */
+  }
+}
 
 /** Token de sesión (+ App Check) que el servidor usa para verificar permisos. */
 async function authPayload() {
@@ -87,6 +112,23 @@ export const backend = {
       createdAt: serverTimestamp(),
     })
     sendEmailVerification(cred.user).catch(() => {})
+    return mapUser(cred.user)
+  },
+  /** Entrar con Google (ventana emergente; si el navegador la bloquea, redirige). */
+  async signInWithGoogle() {
+    const provider = new GoogleAuthProvider()
+    provider.setCustomParameters({ prompt: 'select_account' })
+    let cred
+    try {
+      cred = await signInWithPopup(auth, provider)
+    } catch (e) {
+      if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') {
+        await signInWithRedirect(auth, provider)
+        return null
+      }
+      throw e
+    }
+    await ensureCustomerProfile(cred.user)
     return mapUser(cred.user)
   },
   signOut() {

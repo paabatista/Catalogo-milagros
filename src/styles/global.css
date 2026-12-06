@@ -372,3 +372,9 @@ p { line-height: 1.6; margin: 0 0 1em; color: var(--ink-2); }
   .toolbar .select { flex: 1; }
 }
 .calc summary::-webkit-details-marker { display: none; }
+
+/* ---------- Botón Google ---------- */
+.btn-google { background: #fff; color: var(--ink); border-color: #e3e9f0; box-shadow: var(--shadow-sm); }
+.btn-google:hover:not(:disabled) { box-shadow: var(--shadow); }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--ink-3); font-size: 0.82rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: rgba(127, 151, 176, 0.3); }
