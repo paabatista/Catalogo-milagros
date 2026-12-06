@@ -69,6 +69,10 @@ export function friendlyError(err) {
     'auth/unauthorized-domain': 'Este dominio no está autorizado en Firebase (Authentication → Settings → Authorized domains).',
     'auth/operation-not-allowed': 'Este método de inicio de sesión no está activado en Firebase.',
     'auth/account-exists-with-different-credential': 'Ese correo ya tiene cuenta con contraseña. Entra con tu correo y contraseña.',
+    'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
+      'La clave de Firebase de la web no es válida. Revisa VITE_FIREBASE_API_KEY en Vercel (cópiala completa, sin puntitos •••) y vuelve a publicar.',
+    'auth/invalid-api-key':
+      'La clave de Firebase de la web no es válida. Revisa VITE_FIREBASE_API_KEY en Vercel y vuelve a publicar.',
     'storage/unauthorized': 'No tienes permiso para subir archivos.',
   }
   return map[code] || err?.message || 'Ocurrió un error. Inténtalo de nuevo.'

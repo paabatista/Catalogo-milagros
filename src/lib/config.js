@@ -1,22 +1,31 @@
 const env = import.meta.env
 
+// Limpia valores pegados en Vercel con espacios o comillas de más
+const clean = (v) => (v || '').toString().trim().replace(/^['"]|['"]$/g, '').trim()
+
 export const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: clean(env.VITE_FIREBASE_API_KEY),
+  authDomain: clean(env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: clean(env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: clean(env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: clean(env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: clean(env.VITE_FIREBASE_APP_ID),
+}
+
+/** Una clave de Firebase real son 39 caracteres que empiezan por "AIza" (sin puntitos •••). */
+export const API_KEY_LOOKS_WRONG = !!firebaseConfig.apiKey && !/^AIza[0-9A-Za-z_-]{35}$/.test(firebaseConfig.apiKey)
+if (API_KEY_LOOKS_WRONG) {
+  console.error('VITE_FIREBASE_API_KEY no es válida: cópiala completa desde Firebase → Configuración del proyecto → Tus apps.')
 }
 
 /** Sin claves de Firebase la web arranca en modo demo (datos locales del navegador). */
 export const IS_DEMO = !firebaseConfig.apiKey || !firebaseConfig.projectId
 
-export const STORE_ID = env.VITE_STORE_ID || 'mily'
+export const STORE_ID = clean(env.VITE_STORE_ID) || 'mily'
 // El correo real del super admin NO va en el código de la web (el repo es público):
 // vive solo en las reglas generadas por `npm run configurar`. Aquí solo el de la demo.
 export const SUPERADMIN_EMAIL = IS_DEMO ? 'admin@demo.com' : ''
-export const RECAPTCHA_SITE_KEY = env.VITE_RECAPTCHA_SITE_KEY || ''
+export const RECAPTCHA_SITE_KEY = clean(env.VITE_RECAPTCHA_SITE_KEY)
 
 /** Minutos sin actividad antes de pedir la contraseña otra vez. */
 export const IDLE_MINUTES = 60
