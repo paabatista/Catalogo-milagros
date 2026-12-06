@@ -9,29 +9,29 @@ function variantText(it) {
   return v.length ? ` (${v.join(', ')})` : ''
 }
 
-/** Arma el texto del pedido para WhatsApp. */
+/** Arma el texto del pedido para WhatsApp (sin emojis: algunas versiones los muestran como "�"). */
 export function buildOrderMessage({ store, items, total, customer, note, code, withImages = true }) {
   const cur = store?.currency || 'USD'
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const lines = []
-  lines.push(`🌸 *Nuevo pedido — ${store?.name || 'Catálogo'}*`)
+  lines.push(`*Nuevo pedido — ${store?.name || 'Catálogo'}*`)
   if (code) lines.push(`Pedido *#${code}*`)
-  if (customer?.name) lines.push(`👤 ${customer.name}${customer.phone ? ' · ' + customer.phone : ''}`)
+  if (customer?.name) lines.push(`Cliente: ${customer.name}${customer.phone ? ' · ' + customer.phone : ''}`)
   lines.push('')
   items.forEach((it, i) => {
     lines.push(`${i + 1}. *${it.name}*${variantText(it)}`)
     lines.push(`   ${it.qty} × ${money(it.price, cur)} = ${money(it.qty * it.price, cur)}`)
     if (withImages) {
       const isWebImage = it.image && /^https?:\/\//.test(it.image)
-      if (isWebImage) lines.push(`   📷 ${it.image}`)
-      else if (origin) lines.push(`   🔗 ${origin}/p/${it.productId}`)
+      if (isWebImage) lines.push(`   Foto: ${it.image}`)
+      else if (origin) lines.push(`   Ver: ${origin}/p/${it.productId}`)
     }
   })
   lines.push('')
   lines.push(`*Total: ${money(total, cur)}*`)
-  if (note) lines.push(`📝 ${note}`)
+  if (note) lines.push(`Nota: ${note}`)
   lines.push('')
-  lines.push('¡Gracias! 💙')
+  lines.push('¡Gracias!')
   return lines.join('\n')
 }
 

@@ -57,7 +57,8 @@ export default function OrderDetail() {
   }
 
   const first = (order.customerName || '').split(' ')[0]
-  const waText = `Hola ${first} 💙, te escribo de ${store?.name || 'la tienda'} sobre tu pedido #${order.code}.`
+  // Sin emojis: algunas versiones de WhatsApp los muestran como "�"
+  const waText = `Hola ${first}, te escribo de ${store?.name || 'la tienda'} sobre tu *pedido #${order.code}*.`
 
   return (
     <div>
