@@ -32,6 +32,7 @@ import {
   orderBy,
   limit,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore'
 import { firebaseConfig, RECAPTCHA_SITE_KEY } from '../config'
 import { compressImage } from '../images'
@@ -344,6 +345,17 @@ export const backend = {
   },
   updateOrder(storeId, id, patch) {
     return updateDoc(doc(db, 'stores', storeId, 'orders', id), { ...patch, updatedAt: serverTimestamp() })
+  },
+  /** Elimina el pedido y todo su chat (solo administradora / super admin). */
+  async deleteOrder(storeId, orderId) {
+    const msgs = await getDocs(collection(db, 'stores', storeId, 'orders', orderId, 'messages'))
+    const refs = msgs.docs.map((d) => d.ref)
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = writeBatch(db)
+      refs.slice(i, i + 400).forEach((r) => batch.delete(r))
+      await batch.commit()
+    }
+    await deleteDoc(doc(db, 'stores', storeId, 'orders', orderId))
   },
   subscribeMessages(storeId, orderId, cb, onErr) {
     const q = query(collection(db, 'stores', storeId, 'orders', orderId, 'messages'), orderBy('createdAt', 'asc'), limit(500))

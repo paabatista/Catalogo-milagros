@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import OrderChat from '../../components/OrderChat'
 import { Empty, Loader, OrderTimeline, StatusPill } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
@@ -15,6 +15,8 @@ export default function OrderDetail() {
   const { storeId, store } = useAdmin()
   const { seesAllOrders, isStoreAdmin } = useAuth()
   const toast = useToast()
+  const nav = useNavigate()
+  const [busy, setBusy] = useState(false)
   const [order, setOrder] = useState(undefined)
   const [team, setTeam] = useState([])
   const currency = store?.currency || 'USD'
@@ -33,6 +35,26 @@ export default function OrderDetail() {
       .updateOrder(storeId, order.id, patch)
       .then(() => msg && toast(msg))
       .catch((e) => toast(friendlyError(e), 'error'))
+
+  const canCancel = !['cancelado', 'entregado'].includes(order.status)
+
+  function cancelOrder() {
+    if (!confirm(`¿Cancelar el pedido #${order.code}? El cliente lo verá como cancelado.`)) return
+    update({ status: 'cancelado' }, 'Pedido cancelado')
+  }
+
+  async function deleteOrder() {
+    if (!confirm(`¿Eliminar para siempre el pedido #${order.code} y su chat?\n\nEsto no se puede deshacer y el cliente ya no lo verá.`)) return
+    setBusy(true)
+    try {
+      await backend.deleteOrder(storeId, order.id)
+      toast('Pedido eliminado', 'info')
+      nav('/admin/pedidos', { replace: true })
+    } catch (e) {
+      toast(friendlyError(e), 'error')
+      setBusy(false)
+    }
+  }
 
   const first = (order.customerName || '').split(' ')[0]
   const waText = `Hola ${first} 💙, te escribo de ${store?.name || 'la tienda'} sobre tu pedido #${order.code}.`
@@ -125,6 +147,27 @@ export default function OrderDetail() {
               </a>
             )}
           </div>
+
+          {(canCancel || isStoreAdmin) && (
+            <div className="glass card stack" style={{ gap: 10 }}>
+              <h3 style={{ margin: 0 }}>Acciones</h3>
+              <div className="row">
+                {canCancel && (
+                  <button type="button" className="btn btn-soft" disabled={busy} onClick={cancelOrder}>
+                    ✖ Cancelar pedido
+                  </button>
+                )}
+                {isStoreAdmin && (
+                  <button type="button" className="btn btn-danger" disabled={busy} onClick={deleteOrder}>
+                    🗑️ Eliminar pedido
+                  </button>
+                )}
+              </div>
+              <p className="small muted" style={{ margin: 0 }}>
+                Cancelar lo deja en el historial como cancelado. Eliminar lo borra por completo, con su chat.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="stack">

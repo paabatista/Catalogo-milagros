@@ -205,6 +205,11 @@ export const backend = {
     b[oid] = { ...b[oid], ...patch, updatedAt: Date.now() }
     save()
   },
+  async deleteOrder(storeId, oid) {
+    delete bucket('orders', storeId)[oid]
+    delete data.messages[oid]
+    save()
+  },
   subscribeMessages(storeId, oid, cb) {
     return watch(() => data.messages[oid] || [], cb)
   },
