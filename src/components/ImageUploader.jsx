@@ -1,41 +1,66 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
+import { MAX_IMAGES } from '../lib/config'
 import { friendlyError } from '../lib/format'
 
-const MAX_IMAGES = 10
+const AT_ONCE = 3 // subidas simultáneas, para no ahogar el internet del celular
 
-/** Subida de fotos con arrastrar y soltar. La primera foto es la principal. */
-export default function ImageUploader({ storeId, images, onChange }) {
+/**
+ * Subida de fotos con arrastrar y soltar. La primera foto es la principal.
+ * onChange recibe una función (fotos) => fotos, así no se pisa lo que se quite o mueva mientras otras suben.
+ */
+export default function ImageUploader({ storeId, images, onChange, onBusy }) {
   const toast = useToast()
   const input = useRef(null)
-  const [uploading, setUploading] = useState([]) // [{name, progress}]
+  const [uploading, setUploading] = useState([]) // [{seq, progress}]
   const [drag, setDrag] = useState(false)
+  const nextSeq = useRef(0)
+  const seqOf = useRef(new Map()) // url -> orden en que se eligió
+
+  const busy = uploading.length > 0
+  useEffect(() => onBusy?.(busy), [busy]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Pone la foto en el orden en que se eligió, aunque otra haya terminado antes. */
+  function insert(img, seq) {
+    seqOf.current.set(img.url, seq)
+    onChange((list) => {
+      const at = list.findIndex((x) => seqOf.current.get(x.url) > seq)
+      return at < 0 ? [...list, img] : [...list.slice(0, at), img, ...list.slice(at)]
+    })
+  }
 
   async function handleFiles(fileList) {
-    const files = [...fileList].filter((f) => f.type.startsWith('image/')).slice(0, MAX_IMAGES - images.length)
+    const all = [...fileList].filter((f) => f.type.startsWith('image/'))
+    const files = all.slice(0, Math.max(0, MAX_IMAGES - images.length - uploading.length))
+    if (all.length > files.length) toast(`Máximo ${MAX_IMAGES} fotos por producto: ${all.length - files.length} no se agregaron.`, 'info')
     if (!files.length) return
-    let current = [...images]
-    await Promise.all(
-      files.map(async (file, idx) => {
-        setUploading((u) => [...u, { idx, name: file.name, progress: 0 }])
+    const queue = files.map((file) => ({ file, seq: nextSeq.current++ }))
+    setUploading((u) => [...u, ...queue.map(({ seq }) => ({ seq, progress: 0 }))])
+    const worker = async () => {
+      for (let job = queue.shift(); job; job = queue.shift()) {
+        const { file, seq } = job
         try {
           const img = await backend.uploadProductImage(storeId, file, (p) =>
-            setUploading((u) => u.map((x) => (x.idx === idx && x.name === file.name ? { ...x, progress: p } : x)))
+            setUploading((u) => u.map((x) => (x.seq === seq ? { ...x, progress: p } : x)))
           )
-          current = [...current, img]
-          onChange(current)
+          insert(img, seq)
         } catch (e) {
           toast(friendlyError(e), 'error')
         } finally {
-          setUploading((u) => u.filter((x) => !(x.idx === idx && x.name === file.name)))
+          setUploading((u) => u.filter((x) => x.seq !== seq))
         }
-      })
-    )
+      }
+    }
+    await Promise.all(Array.from({ length: AT_ONCE }, worker))
   }
 
-  const removeAt = (i) => onChange(images.filter((_, j) => j !== i))
-  const makeMain = (i) => onChange([images[i], ...images.filter((_, j) => j !== i)])
+  const removeAt = (i) => onChange((list) => list.filter((x) => x.url !== images[i].url))
+  const makeMain = (i) => {
+    const img = images[i]
+    seqOf.current.delete(img.url) // ya la movió a mano: se queda de primera
+    onChange((list) => [img, ...list.filter((x) => x.url !== img.url)])
+  }
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -50,7 +75,7 @@ export default function ImageUploader({ storeId, images, onChange }) {
           </div>
         ))}
         {uploading.map((u) => (
-          <div className="tile" key={u.name + u.idx} style={{ display: 'grid', placeItems: 'center', padding: 12 }}>
+          <div className="tile" key={u.seq} style={{ display: 'grid', placeItems: 'center', padding: 12 }}>
             <div style={{ width: '100%' }}>
               <div className="small muted center" style={{ marginBottom: 6 }}>
                 Subiendo…
@@ -97,7 +122,7 @@ export default function ImageUploader({ storeId, images, onChange }) {
           e.target.value = ''
         }}
       />
-      <small className="muted">Hasta {MAX_IMAGES} fotos. Se optimizan automáticamente. Toca una foto para hacerla principal.</small>
+      <small className="muted">{images.length} de {MAX_IMAGES} fotos. Se optimizan automáticamente. Toca una foto para hacerla principal.</small>
     </div>
   )
 }

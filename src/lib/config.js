@@ -30,6 +30,9 @@ export const RECAPTCHA_SITE_KEY = clean(env.VITE_RECAPTCHA_SITE_KEY)
 /** Minutos sin actividad antes de pedir la contraseña otra vez. */
 export const IDLE_MINUTES = 60
 
+/** Máximo de fotos por producto. Si lo cambias, cambia también `images.size()` en firestore.rules. */
+export const MAX_IMAGES = 20
+
 export const ROLES = {
   admin: { label: 'Administradora', desc: 'Catálogo, pedidos y ajustes de la tienda' },
   editor: { label: 'Jefe / Editor', desc: 'Catálogo y todos los pedidos (si tiene permiso)' },

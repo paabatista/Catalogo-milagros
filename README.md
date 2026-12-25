@@ -127,11 +127,11 @@ Sube el repo a GitHub, y en https://vercel.com → **Add New Project** → impor
 
 ## 📦 ¿Cuánto aguanta el plan gratis de Vercel Blob?
 
-Incluye por mes: **1 GB** guardado, **10 GB** de transferencia y **2,000** operaciones avanzadas (cada subida cuenta; borrar es gratis). Con las fotos optimizadas (grande ≈ 150–250 KB + miniatura ≈ 30–50 KB):
+Incluye por mes: **1 GB** guardado, **10 GB** de transferencia y **2,000** operaciones avanzadas (cada subida cuenta; borrar es gratis). Cada producto admite hasta **20 fotos**. Medido en fotos reales de la tienda (dic 2026): grande ≈ 50 KB + miniatura ≈ 13 KB, unos 65 KB por foto:
 
-- **Espacio:** ~4,000–5,000 fotos ≈ 1,300–1,600 productos con 3 fotos.
-- **Subidas:** ~1,000 fotos nuevas al mes (cada foto = 2 archivos).
-- **Visitas:** el catálogo carga miniaturas (~0.6–1 MB por visita): unas **10,000–15,000 visitas al mes**.
+- **Espacio:** ~15,000 fotos ≈ 750 productos con 20 fotos cada uno (menos si las fotos nuevas pesan más).
+- **Subidas:** ~1,000 fotos nuevas al mes (cada foto = 2 archivos) ≈ 50 productos nuevos al mes con 20 fotos, o 200 con 5. Es el límite que se alcanza primero.
+- **Visitas:** abrir un producto y ver sus 20 fotos en grande gasta ~1.3 MB; 10 GB dan para unas 8,000 de esas al mes. Ver solo el catálogo gasta mucho menos.
 
 Si se pasa, Vercel avisa por correo antes; en Hobby **no cobra**, pero Blob queda bloqueado hasta que pasen 30 días. Revisa el uso en Vercel → Usage.
 

@@ -310,12 +310,15 @@ export const backend = {
   async deleteImages(storeId, images) {
     const urls = (images || []).flatMap((i) => [i.url, i.thumb]).filter((u) => u && u.startsWith('https://'))
     if (!urls.length) return
-    const res = await fetch('/api/delete-image', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...(await authPayload()), storeId, urls }),
-    })
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'No se pudo borrar la foto')
+    // El servidor acepta 40 enlaces por llamada (20 fotos = 40 archivos)
+    for (let i = 0; i < urls.length; i += 40) {
+      const res = await fetch('/api/delete-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...(await authPayload()), storeId, urls: urls.slice(i, i + 40) }),
+      })
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'No se pudo borrar la foto')
+    }
   },
 
   // ---------------- Pedidos ----------------

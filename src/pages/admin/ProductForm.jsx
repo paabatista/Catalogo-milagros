@@ -5,6 +5,7 @@ import { Loader, Switch } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
+import { MAX_IMAGES } from '../../lib/config'
 import { friendlyError, money, splitList } from '../../lib/format'
 import { COST_CURRENCIES, rateTo } from '../../lib/rates'
 import { flattenTree } from '../../lib/sections'
@@ -47,6 +48,7 @@ export default function ProductForm() {
   const [sections, setSections] = useState([])
   const [loading, setLoading] = useState(!isNew)
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const currency = store?.currency || 'USD'
 
@@ -105,6 +107,7 @@ export default function ProductForm() {
     const price = Number(form.price)
     if (!form.name.trim()) return setError('Ponle un nombre al producto.')
     if (!(price >= 0) || form.price === '') return setError('Escribe un precio válido.')
+    if (uploading) return setError('Espera a que terminen de subir las fotos.')
     if (!form.images.length) return setError('Agrega al menos una foto.')
     const compare = form.comparePrice === '' ? null : Number(form.comparePrice)
     const data = {
@@ -113,7 +116,7 @@ export default function ProductForm() {
       price: Math.round(price * 100) / 100,
       comparePrice: compare && compare > price ? Math.round(compare * 100) / 100 : null,
       sectionIds: form.sectionIds.slice(0, 12),
-      images: form.images.slice(0, 10).map((i) => ({ url: i.url, thumb: i.thumb || i.url, path: i.path || '' })),
+      images: form.images.slice(0, MAX_IMAGES).map((i) => ({ url: i.url, thumb: i.thumb || i.url, path: i.path || '' })),
       sizes: splitList(form.sizes),
       colors: splitList(form.colors),
       tags: splitList(form.tags.toLowerCase()),
@@ -160,8 +163,8 @@ export default function ProductForm() {
           </Link>
           <h1 style={{ fontSize: '2rem', margin: '6px 0 0' }}>{isNew ? 'Nuevo producto' : 'Editar producto'}</h1>
         </div>
-        <button className="btn btn-primary" disabled={saving}>
-          {saving ? 'Guardando…' : 'Guardar'}
+        <button className="btn btn-primary" disabled={saving || uploading}>
+          {saving ? 'Guardando…' : uploading ? 'Subiendo fotos…' : 'Guardar'}
         </button>
       </div>
 
@@ -172,10 +175,14 @@ export default function ProductForm() {
             <ImageUploader
               storeId={storeId}
               images={form.images}
-              onChange={(images) => {
-                images.forEach((i) => seenImages.current.set(i.url, i))
-                setForm((f) => ({ ...f, images }))
-              }}
+              onBusy={setUploading}
+              onChange={(update) =>
+                setForm((f) => {
+                  const images = update(f.images)
+                  images.forEach((i) => seenImages.current.set(i.url, i))
+                  return { ...f, images }
+                })
+              }
             />
           </div>
 
@@ -344,8 +351,8 @@ export default function ProductForm() {
           </details>
 
           {error && <div className="error-box">{error}</div>}
-          <button className="btn btn-primary btn-block" disabled={saving}>
-            {saving ? 'Guardando…' : isNew ? 'Crear producto' : 'Guardar cambios'}
+          <button className="btn btn-primary btn-block" disabled={saving || uploading}>
+            {saving ? 'Guardando…' : uploading ? 'Subiendo fotos…' : isNew ? 'Crear producto' : 'Guardar cambios'}
           </button>
         </div>
       </div>
