@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { Empty, Loader, ProductStatusBadge, Qty } from '../components/ui'
@@ -6,6 +6,7 @@ import { useCart } from '../context/CartContext'
 import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
+import { photoIndexFor } from '../lib/colorPhotos'
 import { money } from '../lib/format'
 
 export default function ProductPage() {
@@ -19,6 +20,8 @@ export default function ProductPage() {
   const [size, setSize] = useState('')
   const [color, setColor] = useState('')
   const [qty, setQty] = useState(1)
+  const gallery = useRef(null)
+  const strip = useRef(null)
 
   useEffect(() => {
     const found = products.find((p) => p.id === id)
@@ -41,6 +44,13 @@ export default function ProductPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [product?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // La tira de miniaturas se desliza hasta la foto que se está viendo
+  useEffect(() => {
+    const el = strip.current
+    const active = el?.children[img]
+    if (active) el.scrollTo({ left: active.offsetLeft - el.offsetLeft - (el.clientWidth - active.clientWidth) / 2, behavior: 'smooth' })
+  }, [img])
+
   if (loading) return <Loader />
   if (!product)
     return (
@@ -59,6 +69,15 @@ export default function ProductPage() {
   const onSale = product.comparePrice > product.price
   const related = products.filter((p) => p.id !== product.id && p.sectionIds?.some((s) => product.sectionIds?.includes(s))).slice(0, 4)
   const sectionNames = sections.filter((s) => product.sectionIds?.includes(s.id))
+
+  const colorPhoto = product.images?.[photoIndexFor(product.images, color)]
+
+  function pickColor(c) {
+    setColor(c)
+    const i = photoIndexFor(product.images, c)
+    // Color sin foto propia: vuelve a la principal, para no dejar la de otro color
+    if (i >= 0 || product.images?.[img]?.colors?.length) setImg(Math.max(0, i))
+  }
 
   function addToCart(openCart) {
     if (needSize) return toast('Elige una talla', 'info')
@@ -88,9 +107,9 @@ export default function ProductPage() {
       </Link>
       <div className="product-layout">
         <div>
-          <div className="gallery-main glass">{product.images?.[img] && <img src={product.images[img].url} alt={product.name} />}</div>
+          <div className="gallery-main glass" ref={gallery}>{product.images?.[img] && <img src={product.images[img].url} alt={product.name} />}</div>
           {product.images?.length > 1 && (
-            <div className="thumbs">
+            <div className="thumbs" ref={strip}>
               {product.images.map((im, i) => (
                 <button key={i} className={i === img ? 'active' : ''} onClick={() => setImg(i)} aria-label={`Foto ${i + 1}`}>
                   <img src={im.thumb || im.url} alt="" loading="lazy" />
@@ -138,12 +157,26 @@ export default function ProductPage() {
             <div className="stack" style={{ gap: 8 }}>
               <strong className="small">Color</strong>
               <div className="row" style={{ gap: 8 }}>
-                {product.colors.map((c) => (
-                  <button key={c} className={`chip chip-option ${color === c ? 'active' : ''}`} onClick={() => setColor(c)}>
-                    {c}
-                  </button>
-                ))}
+                {product.colors.map((c) => {
+                  const p = product.images?.[photoIndexFor(product.images, c)]
+                  return (
+                    <button key={c} className={`chip chip-option ${p ? 'chip-photo' : ''} ${color === c ? 'active' : ''}`} onClick={() => pickColor(c)}>
+                      {p && <img src={p.thumb || p.url} alt="" />}
+                      {c}
+                    </button>
+                  )
+                })}
               </div>
+              {/* En celular la foto grande queda arriba, fuera de la pantalla: se muestra también aquí */}
+              {colorPhoto && (
+                <button type="button" className="color-preview" onClick={() => gallery.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+                  <img src={colorPhoto.thumb || colorPhoto.url} alt={`${product.name} en ${color}`} />
+                  <span>
+                    <strong>{color}</strong>
+                    <small className="muted">Ver foto grande ↑</small>
+                  </span>
+                </button>
+              )}
             </div>
           )}
 

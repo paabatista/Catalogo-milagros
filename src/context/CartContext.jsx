@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { photoIndexFor } from '../lib/colorPhotos'
 
 const CartCtx = createContext(null)
 const CART_KEY = 'mily:cart'
@@ -23,6 +24,7 @@ export function CartProvider({ children }) {
 
   const add = useCallback((product, { size = '', color = '', qty = 1 } = {}) => {
     const key = `${product.id}|${size}|${color}`
+    const photo = product.images?.[Math.max(0, photoIndexFor(product.images, color))] // la del color elegido
     setItems((prev) => {
       const found = prev.find((i) => i.key === key)
       if (found) return prev.map((i) => (i.key === key ? { ...i, qty: Math.min(99, i.qty + qty) } : i))
@@ -33,7 +35,7 @@ export function CartProvider({ children }) {
           productId: product.id,
           name: product.name,
           price: Number(product.price) || 0,
-          image: product.images?.[0]?.thumb || product.images?.[0]?.url || '',
+          image: photo?.thumb || photo?.url || '',
           size,
           color,
           qty,

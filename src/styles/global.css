@@ -243,7 +243,21 @@ p { line-height: 1.6; margin: 0 0 1em; color: var(--ink-2); }
 .thumbs button { width: 70px; height: 84px; flex: none; border-radius: 14px; overflow: hidden; border: 2px solid transparent; padding: 0; cursor: pointer; background: #fff; opacity: 0.7; transition: all 0.2s; }
 .thumbs button.active { border-color: var(--sky-500); opacity: 1; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 861px) { .thumbs { flex-wrap: wrap; } }
+@media (min-width: 861px) { .thumbs { flex-wrap: wrap; } .color-preview { display: none !important; } }
+.chip-photo { padding-left: 6px !important; display: inline-flex; align-items: center; gap: 8px; }
+.chip-photo img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
+.color-preview { display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 18px; border: 1px solid var(--glass-border); background: rgba(255, 255, 255, 0.6); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.color-preview img { width: 96px; height: 120px; object-fit: cover; border-radius: 12px; flex: none; }
+.color-preview span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.color-row { border-radius: 16px; background: rgba(255, 255, 255, 0.5); border: 1px solid var(--glass-border); overflow: hidden; }
+.color-row-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 12px 6px 6px; border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 600; color: inherit; text-align: left; }
+.color-row-head > .grow { min-width: 0; overflow-wrap: anywhere; }
+.color-row-head img, .color-row-head .no-photo { width: 40px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.color-row-head .no-photo { display: grid; place-items: center; background: var(--grad-soft); opacity: 0.6; }
+.color-row-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; padding: 6px 8px 10px; }
+.color-row-photos button { aspect-ratio: 4 / 5; padding: 0; border-radius: 12px; overflow: hidden; border: 3px solid transparent; background: #fff; cursor: pointer; }
+.color-row-photos button.active { border-color: var(--sky-500); }
+.color-row-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .qty { display: inline-flex; align-items: center; border-radius: 999px; background: rgba(255, 255, 255, 0.75); border: 1px solid var(--glass-border); }
 .qty button { width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; font-size: 1.1rem; border-radius: 50%; }
 .qty button:hover { background: rgba(255, 255, 255, 0.9); }

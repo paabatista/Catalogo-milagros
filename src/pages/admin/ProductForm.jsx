@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ColorPhotos from '../../components/ColorPhotos'
 import ImageUploader from '../../components/ImageUploader'
 import { Loader, Switch } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
 import { backend } from '../../lib/backend'
+import { keepColors } from '../../lib/colorPhotos'
 import { MAX_IMAGES } from '../../lib/config'
 import { friendlyError, money, splitList } from '../../lib/format'
 import { COST_CURRENCIES, rateTo } from '../../lib/rates'
@@ -110,15 +112,16 @@ export default function ProductForm() {
     if (uploading) return setError('Espera a que terminen de subir las fotos.')
     if (!form.images.length) return setError('Agrega al menos una foto.')
     const compare = form.comparePrice === '' ? null : Number(form.comparePrice)
+    const colors = splitList(form.colors)
     const data = {
       name: form.name.trim().slice(0, 120),
       description: form.description.trim().slice(0, 4000),
       price: Math.round(price * 100) / 100,
       comparePrice: compare && compare > price ? Math.round(compare * 100) / 100 : null,
       sectionIds: form.sectionIds.slice(0, 12),
-      images: form.images.slice(0, MAX_IMAGES).map((i) => ({ url: i.url, thumb: i.thumb || i.url, path: i.path || '' })),
+      images: form.images.slice(0, MAX_IMAGES).map((i) => ({ url: i.url, thumb: i.thumb || i.url, path: i.path || '', colors: keepColors(i, colors) })),
       sizes: splitList(form.sizes),
-      colors: splitList(form.colors),
+      colors,
       tags: splitList(form.tags.toLowerCase()),
       status: form.status,
       etaDays: form.status === 'encargo' ? Number(form.etaDays) || 0 : 0,
@@ -204,9 +207,14 @@ export default function ProductForm() {
               <label className="field">
                 <span>Colores</span>
                 <input className="input" value={form.colors} onChange={set('colors')} placeholder="Celeste, Blanco" />
-                <small>Separados por coma</small>
+                <small>Separados por coma (hasta 20)</small>
               </label>
             </div>
+            <ColorPhotos
+              colors={[...new Set(splitList(form.colors))]}
+              images={form.images}
+              onChange={(update) => setForm((f) => ({ ...f, images: update(f.images) }))}
+            />
             <label className="field">
               <span>Etiquetas</span>
               <input className="input" value={form.tags} onChange={set('tags')} placeholder="nuevo, top ventas" />
