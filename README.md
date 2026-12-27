@@ -21,7 +21,7 @@ Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño gl
 **Para Mily (panel `/admin`)**
 - Resumen: productos, pedidos nuevos, vendido del mes
 - Productos: subir fotos (arrastrar y soltar, se optimizan solas), precios, “precio antes”, tallas, colores, destacar, ocultar
-- 🧮 **Calculadora Oopbuy** privada: costo en ¥ + peso → precio sugerido y ganancia (los costos nunca son públicos)
+- 🧮 **Calculadora de costos** privada: producto + envío a Miami por lote + casillero a Panamá + aduana + comisión + imprevistos → costo real y precio sugerido. La lista de productos avisa cuáles se venden con pérdida. Tarifas en Ajustes (guardadas en `productCosts/_ajustes`, nunca públicas)
 - Secciones con emoji, ordenar y ocultar
 - Pedidos: estados (Nuevo → Confirmado → Comprado en Oopbuy → En camino → Listo → Entregado), asignar a un ejecutivo, nota interna, chat, botón para escribir al cliente por WhatsApp
 - Ajustes: WhatsApp de la tienda, anuncio, pausar pedidos, modo de pedidos (WhatsApp / chat / ambos), catálogo público o privado, tasa ¥, envío por kg, margen

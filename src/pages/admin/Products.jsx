@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Empty, Loader, ProductStatusBadge, Switch } from '../../components/ui'
 import { useToast } from '../../context/ToastContext'
+import { useCosts } from '../../hooks/useCosts'
 import { backend } from '../../lib/backend'
 import { friendlyError, money, normalize } from '../../lib/format'
+import { productProfit } from '../../lib/pricing'
 import { flattenTree, pathLabel, productInSection } from '../../lib/sections'
 import { useAdmin } from './adminContext'
 
@@ -19,14 +21,25 @@ export default function Products() {
   useEffect(() => backend.subscribeProducts(storeId, { all: true }, setProducts, (e) => toast(friendlyError(e), 'error')), [storeId, toast])
   useEffect(() => backend.subscribeSections(storeId, setSections, () => {}), [storeId])
 
+  const { costs, pricing, loaded, denied } = useCosts(storeId, store)
+  const showProfit = loaded && !denied
+  const profits = useMemo(
+    () => Object.fromEntries((products || []).map((p) => [p.id, productProfit(p.price, costs[p.id], pricing, store)])),
+    [products, costs, pricing, store]
+  )
+  const losing = (products || []).filter((p) => profits[p.id]?.profit < 0).length
+  const incomplete = (products || []).filter((p) => profits[p.id]?.state !== 'ok').length
+
   const list = useMemo(() => {
     const nq = normalize(q)
     return (products || []).filter((p) => {
       if (filter === 'ocultos' && p.active) return false
+      if (filter === 'perdida') return profits[p.id]?.profit < 0 && (!nq || normalize(p.name).includes(nq))
+      if (filter === 'incompletos') return profits[p.id]?.state !== 'ok' && (!nq || normalize(p.name).includes(nq))
       if (filter && filter !== 'ocultos' && !productInSection(p, sections, filter)) return false
       return !nq || normalize(p.name).includes(nq)
     })
-  }, [products, q, filter, sections])
+  }, [products, q, filter, sections, profits])
 
   const patch = (p, data) =>
     backend
@@ -65,8 +78,21 @@ export default function Products() {
             </option>
           ))}
           <option value="ocultos">🙈 Ocultos</option>
+          {showProfit && <option value="perdida">Con pérdida ({losing})</option>}
+          {showProfit && <option value="incompletos">Falta costo o peso ({incomplete})</option>}
         </select>
       </div>
+
+      {showProfit && losing > 0 && filter !== 'perdida' && (
+        <div className="error-box row between" style={{ marginBottom: 14 }}>
+          <span>
+            <strong>{losing === 1 ? '1 producto se vende' : `${losing} productos se venden`} por menos de lo que cuesta traerlo.</strong>
+          </span>
+          <button className="btn btn-soft btn-sm" onClick={() => setFilter('perdida')}>
+            Ver cuáles
+          </button>
+        </div>
+      )}
 
       {!products ? (
         <Loader />
@@ -109,6 +135,7 @@ export default function Products() {
                   </td>
                   <td className="c-price">
                     <strong>{money(p.price, currency)}</strong>
+                    {showProfit && <Profit data={profits[p.id]} currency={currency} />}
                   </td>
                   <td className="hide-sm">
                     <ProductStatusBadge product={p} />
@@ -137,4 +164,19 @@ export default function Products() {
       )}
     </div>
   )
+}
+
+/** Lo que se gana con cada unidad, con las tarifas de envío de hoy. Solo lo ve el equipo. */
+function Profit({ data, currency }) {
+  if (!data) return null
+  if (data.state === 'sin-costo') return <div className="small muted">Sin costo anotado</div>
+  if (data.profit < 0)
+    return (
+      <div className="small loss">
+        Pierdes {money(-data.profit, currency)}
+        {data.state === 'sin-peso' && ' o más'}
+      </div>
+    )
+  if (data.state === 'sin-peso') return <div className="small warn">Falta el peso</div>
+  return <div className="small gain">Ganas {money(data.profit, currency)}</div>
 }

@@ -126,7 +126,7 @@ export const backend = {
     save()
   },
   async createStore(storeId, d) {
-    data.stores[storeId] = { id: storeId, ordersEnabled: true, orderMode: 'ambos', publicCatalog: true, currency: 'USD', cnyRate: 0.14, usdRate: 1, eurRate: 1.16, shippingPerKg: 12, defaultMargin: 40, ...d }
+    data.stores[storeId] = { id: storeId, ordersEnabled: true, orderMode: 'ambos', publicCatalog: true, currency: 'USD', cnyRate: 0.14, usdRate: 1, eurRate: 1.16, ...d }
     save()
   },
   async listStores() {
@@ -170,6 +170,16 @@ export const backend = {
   },
   async saveProductCost(storeId, pid, d) {
     bucket('costs', storeId)[pid] = d
+    save()
+  },
+  subscribeCosts(storeId, cb) {
+    return watch(() => {
+      const { _ajustes, ...costs } = bucket('costs', storeId)
+      return { costs, pricing: _ajustes || null }
+    }, cb)
+  },
+  async savePricing(storeId, d) {
+    bucket('costs', storeId)._ajustes = d
     save()
   },
   async uploadProductImage(storeId, file, onProgress) {

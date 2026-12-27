@@ -206,8 +206,6 @@ export const backend = {
       cnyRate: 0.14,
       usdRate: 1,
       eurRate: 1.16,
-      shippingPerKg: 12,
-      defaultMargin: 40,
       ...data,
       updatedAt: serverTimestamp(),
     })
@@ -275,6 +273,23 @@ export const backend = {
   },
   saveProductCost(storeId, id, data) {
     return setDoc(doc(db, 'stores', storeId, 'productCosts', id), { ...data, updatedAt: serverTimestamp() })
+  },
+  /**
+   * Costos privados. Los ajustes de la calculadora viven en productCosts/_ajustes
+   * porque el documento de la tienda es público y ahí se vería tu ganancia.
+   */
+  subscribeCosts(storeId, cb, onErr) {
+    return onSnapshot(
+      collection(db, 'stores', storeId, 'productCosts'),
+      (snap) => {
+        const { _ajustes, ...costs } = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]))
+        cb({ costs, pricing: _ajustes || null })
+      },
+      onErr
+    )
+  },
+  savePricing(storeId, data) {
+    return setDoc(doc(db, 'stores', storeId, 'productCosts', '_ajustes'), { ...data, updatedAt: serverTimestamp() })
   },
   /**
    * Sube la foto a Vercel Blob en dos tamaños: grande (ficha del producto) y

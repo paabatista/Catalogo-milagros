@@ -5,10 +5,12 @@ import ImageUploader from '../../components/ImageUploader'
 import { Loader, Switch } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
+import { useCosts } from '../../hooks/useCosts'
 import { backend } from '../../lib/backend'
 import { keepColors } from '../../lib/colorPhotos'
 import { MAX_IMAGES } from '../../lib/config'
 import { friendlyError, money, splitList } from '../../lib/format'
+import { landedCost, lotFor, lotPerKg, readCost, suggestPrice } from '../../lib/pricing'
 import { COST_CURRENCIES, rateTo } from '../../lib/rates'
 import { flattenTree } from '../../lib/sections'
 import { useAdmin } from './adminContext'
@@ -43,7 +45,9 @@ export default function ProductForm() {
   const [cost, setCost] = useState(() => ({
     amount: '',
     currency: localStorage.getItem('mily:costCurrency') || 'USD',
+    chinaShip: '',
     weightKg: '',
+    lotId: '',
     oopbuyUrl: '',
     notes: '',
   }))
@@ -75,11 +79,9 @@ export default function ProductForm() {
       })
       setOriginalImages(p.images || [])
       if (c) {
-        // Los productos viejos solo tenían costCny (yuanes)
-        const amount = c.costAmount ?? c.costCny ?? ''
-        const currency = c.costCurrency || (c.costCny != null ? 'CNY' : 'USD')
-        setCost({ amount, currency, weightKg: c.weightKg ?? '', oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
-        setCalcOpen(!!(amount || c.weightKg || c.oopbuyUrl || c.notes))
+        const saved = readCost(c)
+        setCost({ ...saved, oopbuyUrl: c.oopbuyUrl || '', notes: c.notes || '' })
+        setCalcOpen(!!(saved.amount || saved.weightKg || c.oopbuyUrl || c.notes))
       }
       setLoading(false)
     })
@@ -92,16 +94,19 @@ export default function ProductForm() {
   // ---- Calculadora Oopbuy ----
   const costCur = COST_CURRENCIES[cost.currency] ? cost.currency : 'USD'
   const rate = rateTo(store, costCur)
-  const perKg = Number(store?.shippingPerKg) || 0
-  const margin = Number(store?.defaultMargin) || 40
-  const baseCost = (Number(cost.amount) || 0) * rate + (Number(cost.weightKg) || 0) * perKg
+  const { pricing } = useCosts(storeId, store)
+  const lot = lotFor(pricing, cost.lotId)
+  const weight = Number(cost.weightKg) || 0
+  const priced = { ...cost, currency: costCur }
+  const parts = landedCost(priced, lot, pricing, store)
+  const hasCost = Number(cost.amount) > 0
   const pickCostCurrency = (c) => {
     localStorage.setItem('mily:costCurrency', c)
     setCost((x) => ({ ...x, currency: c }))
   }
-  const suggestedRaw = baseCost * (1 + margin / 100)
-  const suggested = suggestedRaw > 1 ? Math.ceil(suggestedRaw) - 0.1 : suggestedRaw
-  const profit = (Number(form.price) || 0) - baseCost
+  const suggested = suggestPrice(parts.total, pricing.margin)
+  const profit = (Number(form.price) || 0) - parts.total
+  const setC = (k) => (e) => setCost((x) => ({ ...x, [k]: e.target.value }))
 
   async function save(e) {
     e.preventDefault()
@@ -136,10 +141,12 @@ export default function ProductForm() {
           costAmount: Number(cost.amount) || 0,
           costCurrency: costCur,
           costCny: costCur === 'CNY' ? Number(cost.amount) || 0 : null,
-          weightKg: Number(cost.weightKg) || 0,
+          chinaShip: Number(cost.chinaShip) || 0,
+          weightKg: weight,
+          lotId: cost.lotId || '',
           oopbuyUrl: cost.oopbuyUrl.trim().slice(0, 500),
           notes: cost.notes.trim().slice(0, 1000),
-          baseCostUsd: Math.round(baseCost * 100) / 100,
+          baseCostUsd: Math.round(parts.total * 100) / 100,
         })
       }
       // Borra de Vercel Blob las fotos que quitaste
@@ -238,6 +245,11 @@ export default function ProductForm() {
             <small className="muted" style={{ marginTop: -6 }}>
               El precio final que verá el cliente, ya con tu envío y tu ganancia. Lo decides tú. “Precio antes” sirve para mostrar una oferta tachada.
             </small>
+            {hasCost && form.price !== '' && profit < 0 && (
+              <div className="error-box" role="alert">
+                Con este precio <strong>pierdes {money(-profit, currency)}</strong>. Traerlo cuesta {money(parts.total, currency)}.
+              </div>
+            )}
             <label className="field">
               <span>Disponibilidad</span>
               <select className="select" value={form.status} onChange={set('status')}>
@@ -289,7 +301,7 @@ export default function ProductForm() {
 
           <details className="calc stack" open={calcOpen} onToggle={(e) => setCalcOpen(e.currentTarget.open)}>
             <summary className="row between" style={{ cursor: 'pointer', listStyle: 'none' }}>
-              <h3 style={{ margin: 0 }}>🧮 Ayuda para calcular (opcional)</h3>
+              <h3 style={{ margin: 0 }}>🧮 Calculadora de costos</h3>
               <span className="badge badge-muted">{calcOpen ? 'Privado ▲' : 'Abrir ▼'}</span>
             </summary>
             <p className="small" style={{ margin: '10px 0 0' }}>
@@ -312,49 +324,110 @@ export default function ProductForm() {
                 ))}
               </div>
             </div>
-            <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div className="calc-inputs">
               <label className="field">
                 <span>Costo ({COST_CURRENCIES[costCur].symbol})</span>
-                <input className="input" type="number" step="0.01" min="0" inputMode="decimal" value={cost.amount} onChange={(e) => setCost({ ...cost, amount: e.target.value })} />
+                <input className="input" type="number" step="0.01" min="0" inputMode="decimal" value={cost.amount} onChange={setC('amount')} />
+              </label>
+              <label className="field">
+                <span>Envío en China ({COST_CURRENCIES[costCur].symbol})</span>
+                <input className="input" type="number" step="0.01" min="0" inputMode="decimal" value={cost.chinaShip} onChange={setC('chinaShip')} placeholder="0" />
               </label>
               <label className="field">
                 <span>Peso (kg)</span>
-                <input className="input" type="number" step="0.01" min="0" value={cost.weightKg} onChange={(e) => setCost({ ...cost, weightKg: e.target.value })} />
+                <input className="input" type="number" step="0.01" min="0" inputMode="decimal" value={cost.weightKg} onChange={setC('weightKg')} placeholder="0.00" />
               </label>
+            </div>
+            <small className="muted" style={{ marginTop: -6 }}>
+              Todo por una sola unidad. El peso con su caja: Oopbuy lo muestra cuando el producto llega a su bodega.
+            </small>
+            {hasCost && !weight && (
+              <div className="warn-box">
+                <strong>Falta el peso.</strong> Sin él, el envío cuenta como $0 y el precio sugerido queda muy bajo.
+              </div>
+            )}
+
+            <div className="field">
+              <span>¿Cómo lo vas a traer?</span>
+              <div className="lots" role="radiogroup" aria-label="Forma de envío">
+                {pricing.lots.map((l) => {
+                  const t = landedCost(priced, l, pricing, store).total
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={lot.id === l.id}
+                      className={`lot ${lot.id === l.id ? 'active' : ''}`}
+                      onClick={() => setCost((x) => ({ ...x, lotId: l.id }))}
+                    >
+                      <span className="lot-main">
+                        <strong>{l.name}</strong>
+                        <small>
+                          {money(lotPerKg(l), currency)} por kg
+                          {l.days && <><br />{l.days}</>}
+                        </small>
+                      </span>
+                      {hasCost && weight > 0 && (
+                        <span className="lot-price">
+                          <small>te cuesta</small>
+                          <strong>{money(t, currency)}</strong>
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+              <small>El precio de cada lote vale si lo llenas. Si dudas, elige el más pequeño.</small>
+            </div>
+
+            {hasCost && (
+              <>
+                <dl className="cost-lines">
+                  {[
+                    [`Producto${rate !== 1 ? ` (tasa ${rate})` : ''}`, parts.goods],
+                    ['Oopbuy → Miami', parts.toUsa],
+                    [`Comisión de pago (${pricing.payFeePct}%)`, parts.payFee],
+                    ['Miami → Panamá', parts.toPanama],
+                    [`Aduana (${pricing.customsPct}%)`, parts.customs],
+                    [`Imprevistos (${pricing.bufferPct}%)`, parts.buffer],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{money(v, currency)}</dd>
+                    </div>
+                  ))}
+                  <div className="total">
+                    <dt>Te cuesta en Panamá</dt>
+                    <dd>{money(parts.total, currency)}</dd>
+                  </div>
+                </dl>
+                <div className="row between">
+                  <div>
+                    <div className="small muted">Precio sugerido (+{pricing.margin}%)</div>
+                    <div className="calc-result">{money(suggested, currency)}</div>
+                  </div>
+                  <button type="button" className="btn btn-soft btn-sm" onClick={() => setForm({ ...form, price: suggested.toFixed(2) })}>
+                    Usar precio sugerido
+                  </button>
+                </div>
+                {form.price !== '' && (
+                  <div className={`small ${profit >= 0 ? 'gain' : 'loss'}`}>
+                    Con tu precio de {money(form.price, currency)} {profit >= 0 ? 'ganas' : 'pierdes'} {money(Math.abs(profit), currency)} por unidad
+                  </div>
+                )}
+              </>
+            )}
+            <div className="small muted">
+              Tarifas, aduana y ganancia se cambian en <Link to="/admin/ajustes">Ajustes</Link>.
             </div>
             <label className="field">
               <span>Enlace en Oopbuy</span>
-              <input className="input" value={cost.oopbuyUrl} onChange={(e) => setCost({ ...cost, oopbuyUrl: e.target.value })} placeholder="https://…" />
+              <input className="input" value={cost.oopbuyUrl} onChange={setC('oopbuyUrl')} placeholder="https://…" />
             </label>
-            <div className="small muted">
-              {rate !== 1 && <>Tasa {COST_CURRENCIES[costCur].symbol}1 = {money(rate, currency)} · </>}
-              Envío {money(perKg, currency)}/kg · Margen {margin}% <Link to="/admin/ajustes">(cambiar)</Link>
-            </div>
-            <div className="row between">
-              <div>
-                <div className="small muted">Costo puesto aquí</div>
-                <strong>{money(baseCost, currency)}</strong>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div className="small muted">Precio sugerido</div>
-                <div className="calc-result">{money(suggested, currency)}</div>
-              </div>
-            </div>
-            {baseCost > 0 && (
-              <div className="row between">
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => setForm({ ...form, price: suggested.toFixed(2) })}>
-                  Usar precio sugerido
-                </button>
-                {form.price !== '' && (
-                  <span className="small" style={{ color: profit >= 0 ? '#18805b' : '#c2385d', fontWeight: 700 }}>
-                    Ganancia: {money(profit, currency)}
-                  </span>
-                )}
-              </div>
-            )}
             <label className="field">
               <span>Notas internas</span>
-              <input className="input" value={cost.notes} onChange={(e) => setCost({ ...cost, notes: e.target.value })} placeholder="Proveedor, lote, etc." />
+              <input className="input" value={cost.notes} onChange={setC('notes')} placeholder="Proveedor, lote, etc." />
             </label>
           </details>
 

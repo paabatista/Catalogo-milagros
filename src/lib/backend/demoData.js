@@ -29,8 +29,6 @@ export function seed() {
         cnyRate: 0.14,
         usdRate: 1,
         eurRate: 1.16,
-        shippingPerKg: 12,
-        defaultMargin: 40,
         instagram: '',
         announcement: '🌸 Nuevo lote llegando la próxima semana — ¡aparta el tuyo!',
       },
@@ -56,7 +54,13 @@ export function seed() {
         p8: { id: 'p8', name: 'Falda plisada midi', description: 'Falda plisada con caída suave y cintura elástica.', price: 22, comparePrice: null, sectionIds: ['s1'], images: [img('🌸', '#dff2ff', '#f6dcff')], sizes: ['S', 'M', 'L'], colors: ['Celeste', 'Rosa palo'], status: 'disponible', etaDays: 0, featured: false, active: true, tags: ['nuevo'], createdAt: now - 8 * day },
       },
     },
-    costs: { mily: {} },
+    costs: {
+      mily: {
+        p1: { costAmount: 12, costCurrency: 'USD', weightKg: 0.3 },
+        p4: { costAmount: 24, costCurrency: 'USD', weightKg: 1.1 },
+        p6: { costAmount: 9, costCurrency: 'USD', weightKg: 0 },
+      },
+    },
     orders: { mily: {} },
     messages: {},
     staff: {
