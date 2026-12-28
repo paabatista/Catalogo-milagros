@@ -6,7 +6,8 @@ export default function Background() {
   const glow = useRef(null)
 
   useEffect(() => {
-    // Con las animaciones apagadas en el aparato, la luz solo se mueve al tocar la pantalla
+    // Con las animaciones apagadas, la luz queda quieta en computadoras; en aparatos táctiles
+    // sigue al dedo y también al mouse o mousepad que tengan conectado
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     // Punto de reposo: el mismo left/top que tiene .bg-glow en global.css
     const homeX = () => window.innerWidth * 0.5
@@ -36,7 +37,7 @@ export default function Background() {
       }
     }
     const onMove = (e) => {
-      if (!(calm.matches && e.pointerType === 'mouse')) goTo(e.clientX, e.clientY)
+      if (!calm.matches || navigator.maxTouchPoints > 0) goTo(e.clientX, e.clientY)
     }
     const onTouch = (e) => goTo(e.touches[0].clientX, e.touches[0].clientY)
 
