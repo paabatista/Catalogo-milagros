@@ -15,6 +15,7 @@ import Sections from './Sections'
 import Settings from './Settings'
 import Team from './Team'
 import { AdminCtx } from './adminContext'
+import Icon from '../../components/Icon'
 
 
 function VerifyEmail() {
@@ -23,7 +24,7 @@ function VerifyEmail() {
   const [busy, setBusy] = useState(false)
   return (
     <div className="container page">
-      <Empty emoji="📧" title="Verifica tu correo para entrar al panel">
+      <Empty icon="correo" title="Verifica tu correo para entrar al panel">
         <p>
           Enviamos un enlace a <strong>{user.email}</strong>. Ábrelo y luego toca “Ya lo verifiqué”.
         </p>
@@ -84,7 +85,7 @@ export default function AdminRoutes() {
   if (!isStaff)
     return (
       <div className="container page">
-        <Empty emoji="🔒" title="Sin acceso al panel">
+        <Empty icon="candado" title="Sin acceso al panel">
           Esta zona es solo para el equipo de la tienda. Si deberías tener acceso, pide una invitación al administrador.
         </Empty>
       </div>
@@ -94,12 +95,12 @@ export default function AdminRoutes() {
   const roleLabel = isSuper ? 'Super admin' : ROLES[staff?.role]?.label
 
   const links = [
-    { to: '/admin', icon: '🌸', label: 'Resumen', end: true },
-    { to: '/admin/productos', icon: '👗', label: 'Productos' },
-    { to: '/admin/secciones', icon: '🗂️', label: 'Secciones' },
-    canSeeOrders && { to: '/admin/pedidos', icon: '📦', label: 'Pedidos', count: pending },
-    isStoreAdmin && { to: '/admin/ajustes', icon: '⚙️', label: 'Ajustes' },
-    isSuper && { to: '/admin/equipo', icon: '👥', label: 'Equipo' },
+    { to: '/admin', icon: 'resumen', label: 'Resumen', end: true },
+    { to: '/admin/productos', icon: 'camiseta', label: 'Productos' },
+    { to: '/admin/secciones', icon: 'secciones', label: 'Secciones' },
+    canSeeOrders && { to: '/admin/pedidos', icon: 'paquete', label: 'Pedidos', count: pending },
+    isStoreAdmin && { to: '/admin/ajustes', icon: 'ajustes', label: 'Ajustes' },
+    isSuper && { to: '/admin/equipo', icon: 'equipo', label: 'Equipo' },
   ].filter(Boolean)
 
   return (
@@ -113,7 +114,7 @@ export default function AdminRoutes() {
           </div>
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end}>
-              <span className="ico">{l.icon}</span>
+              <span className="ico"><Icon name={l.icon} size={18} /></span>
               <span className="lbl">{l.label}</span>
               {l.count > 0 && <span className="count">{l.count}</span>}
             </NavLink>

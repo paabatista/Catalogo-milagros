@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useStore } from '../context/StoreContext'
+import Icon from './Icon'
 
 export default function Header() {
   const { user, isStaff, signOut } = useAuth()
@@ -18,7 +19,7 @@ export default function Header() {
     return () => clearTimeout(t)
   }, [bump])
 
-  const name = store?.name || 'Catálogo Mily'
+  const name = store?.name || 'Shopping Mily'
   const [first, ...rest] = name.split(' ')
 
   return (
@@ -33,20 +34,22 @@ export default function Header() {
           </Link>
           <nav className="header-nav">
             <NavLink to="/favoritos" className="icon-btn" title="Favoritos" aria-label="Favoritos">
-              🤍{favs.length > 0 && <span className="dot">{favs.length}</span>}
+              <Icon name="corazon" size={20} />
+              {favs.length > 0 && <span className="dot">{favs.length}</span>}
             </NavLink>
             {user && (
               <NavLink to="/mis-pedidos" className="icon-btn" title="Mis pedidos" aria-label="Mis pedidos">
-                📦
+                <Icon name="paquete" size={20} />
               </NavLink>
             )}
             {isStaff && (
               <NavLink to="/admin" className="icon-btn" title="Panel de administración" aria-label="Panel">
-                🛠️
+                <Icon name="filtros" size={20} />
               </NavLink>
             )}
             <button className={`icon-btn ${bumping ? 'bump' : ''}`} onClick={() => setOpen(true)} title="Carrito" aria-label="Abrir carrito">
-              🛍️{count > 0 && <span className="dot">{count}</span>}
+              <Icon name="bolsa" size={20} />
+              {count > 0 && <span className="dot">{count}</span>}
             </button>
             {user ? (
               <button

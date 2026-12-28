@@ -40,14 +40,14 @@ export const ROLES = {
 }
 
 export const ORDER_STATUS = {
-  nuevo: { label: 'Nuevo', color: '#3a9be0', icon: '✨' },
-  confirmado: { label: 'Confirmado', color: '#7b6cf0', icon: '💜' },
+  nuevo: { label: 'Nuevo', color: '#b9e5f2', icon: 'estrella' },
+  confirmado: { label: 'Confirmado', color: '#9db8e8', icon: 'ok' },
   // El cliente ve "Encargado"; solo el equipo ve que se compró en Oopbuy
-  comprado: { label: 'Encargado', staffLabel: 'Comprado en Oopbuy', color: '#c56cf0', icon: '🛍️' },
-  en_camino: { label: 'En camino', color: '#f0a33a', icon: '✈️' },
-  listo: { label: 'Listo para entregar', color: '#2fb889', icon: '🎀' },
-  entregado: { label: 'Entregado', color: '#1f8f68', icon: '🌸' },
-  cancelado: { label: 'Cancelado', color: '#e0607e', icon: '✖' },
+  comprado: { label: 'Encargado', staffLabel: 'Comprado en Oopbuy', color: '#cbb2dc', icon: 'bolsa' },
+  en_camino: { label: 'En camino', color: '#dcb978', icon: 'avion' },
+  listo: { label: 'Listo para entregar', color: '#8fd0b0', icon: 'paquete' },
+  entregado: { label: 'Entregado', color: '#6fb694', icon: 'listo' },
+  cancelado: { label: 'Cancelado', color: '#ec9aa8', icon: 'cancelar' },
 }
 
 /** Nombre del estado: el equipo ve el detalle interno, el cliente el nombre neutro. */

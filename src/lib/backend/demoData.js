@@ -19,8 +19,8 @@ export function seed() {
     stores: {
       mily: {
         id: 'mily',
-        name: 'Catálogo Mily',
-        tagline: 'Moda bonita, elegida con cariño y traída para ti ✨',
+        name: 'Shopping Mily',
+        tagline: 'Moda bonita, elegida con cariño y traída para ti',
         whatsapp: '50760000000',
         currency: 'USD',
         ordersEnabled: true,
@@ -30,13 +30,13 @@ export function seed() {
         usdRate: 1,
         eurRate: 1.16,
         instagram: '',
-        announcement: '🌸 Nuevo lote llegando la próxima semana — ¡aparta el tuyo!',
+        announcement: 'Nuevo lote llegando la próxima semana — aparta el tuyo',
       },
     },
     sections: {
       mily: {
-        s1: { id: 's1', name: 'Mujer', emoji: '👗', order: 1, active: true },
-        s2: { id: 's2', name: 'Hombre', emoji: '👔', order: 2, active: true },
+        s1: { id: 's1', name: 'Dama', emoji: '👗', order: 1, active: true },
+        s2: { id: 's2', name: 'Caballero', emoji: '👔', order: 2, active: true },
         s3: { id: 's3', name: 'Deportivo', emoji: '🏃‍♀️', order: 3, active: true },
         s4: { id: 's4', name: 'Calzado', emoji: '👟', order: 4, active: true },
         s5: { id: 's5', name: 'Accesorios', emoji: '👜', order: 5, active: true },

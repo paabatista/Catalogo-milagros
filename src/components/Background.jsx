@@ -7,7 +7,6 @@ export default function Background() {
         <div className="bg-blob b1" />
         <div className="bg-blob b2" />
         <div className="bg-blob b3" />
-        <div className="bg-blob b4" />
         <div className="bg-grain" />
       </div>
       <FlowerCursor />

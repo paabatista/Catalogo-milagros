@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { IS_DEMO } from '../lib/config'
 import { friendlyError } from '../lib/format'
+import Icon from '../components/Icon'
 
 export default function Login() {
   const { user, signIn, signUp, signInWithGoogle, loading } = useAuth()
@@ -21,7 +22,7 @@ export default function Login() {
   const [idle] = useState(() => !!sessionStorage.getItem('mily:idleLogout'))
 
   useEffect(() => {
-    if (idle && consumeIdleFlag()) toast('Tu sesión se cerró por inactividad. Entra de nuevo 🔐', 'info')
+    if (idle && consumeIdleFlag()) toast('Tu sesión se cerró por inactividad. Entra de nuevo', 'info')
   }, [idle, toast])
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
@@ -46,7 +47,7 @@ export default function Login() {
         if (form.password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.')
         if (form.password !== form.password2) throw new Error('Las contraseñas no coinciden.')
         await signUp({ name: form.name.trim().slice(0, 80), email: form.email, phone: form.phone.trim().slice(0, 25), password: form.password })
-        toast(IS_DEMO ? '¡Cuenta creada! 🌸' : '¡Cuenta creada! Te enviamos un correo para verificarla 🌸')
+        toast(IS_DEMO ? 'Cuenta creada' : '¡Cuenta creada! Te enviamos un correo para verificarla')
         goNext()
       } else {
         await backend.resetPassword(form.email)
@@ -152,7 +153,7 @@ export default function Login() {
           )}
           {tab === 'reset' && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTab('login')}>
-              ← Volver
+              <Icon name="volver" size={16} /> Volver
             </button>
           )}
         </div>

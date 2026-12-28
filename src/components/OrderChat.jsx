@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { dateTime, friendlyError } from '../lib/format'
+import Icon from './Icon'
 
 /** Chat interno de un pedido entre la clienta/cliente y la tienda. */
 export default function OrderChat({ storeId, order, asStaff }) {
@@ -50,7 +51,7 @@ export default function OrderChat({ storeId, order, asStaff }) {
       <div className="chat-msgs" ref={box}>
         {msgs.length === 0 && (
           <div className="center muted small" style={{ margin: 'auto' }}>
-            {asStaff ? 'Escríbele a tu cliente sobre su pedido 💬' : '¿Dudas sobre tu pedido? Escríbenos aquí 💬'}
+            {asStaff ? 'Escríbele a tu cliente sobre su pedido' : '¿Dudas sobre tu pedido? Escríbenos aquí'}
           </div>
         )}
         {msgs.map((m) => {
@@ -70,7 +71,7 @@ export default function OrderChat({ storeId, order, asStaff }) {
         <form className="chat-form" onSubmit={send}>
           <input className="input" value={text} maxLength={1000} placeholder="Escribe un mensaje…" onChange={(e) => setText(e.target.value)} aria-label="Mensaje" />
           <button className="btn btn-primary" disabled={sending || !text.trim()} aria-label="Enviar">
-            ➤
+            <Icon name="enviar" size={18} />
           </button>
         </form>
       )}

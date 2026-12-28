@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { ORDER_STATUS } from '../../lib/config'
 import { money, normalize, timeAgo } from '../../lib/format'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 export default function Orders() {
   const { orders, store } = useAdmin()
@@ -38,7 +39,7 @@ export default function Orders() {
         </button>
         {Object.entries(ORDER_STATUS).map(([k, v]) => (
           <button key={k} className={`chip ${status === k ? 'active' : ''}`} onClick={() => setStatus(k)}>
-            {v.icon} {v.staffLabel || v.label} {countBy(k) > 0 && <span className="muted">({countBy(k)})</span>}
+            <Icon name={v.icon} size={16} /> {v.staffLabel || v.label} {countBy(k) > 0 && <span className="muted">({countBy(k)})</span>}
           </button>
         ))}
         <button className={`chip ${status === 'todos' ? 'active' : ''}`} onClick={() => setStatus('todos')}>
@@ -47,12 +48,13 @@ export default function Orders() {
       </div>
       <div className="toolbar">
         <label className="search">
+          <Icon name="buscar" size={18} />
           <input className="input" placeholder="Buscar por cliente, código o teléfono…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
       </div>
 
       {list.length === 0 ? (
-        <Empty emoji="📦" title="No hay pedidos aquí" />
+        <Empty icon="paquete" title="No hay pedidos aquí" />
       ) : (
         <div className="stack" style={{ gap: 8 }}>
           {list.map((o) => (
@@ -64,9 +66,9 @@ export default function Orders() {
                 <strong>{o.customerName}</strong> {o.unreadStaff && <span className="unread-dot" title="Mensaje sin leer" />}
                 <div className="muted small">
                   #{o.code} · {o.items.reduce((s, i) => s + i.qty, 0)} art. · {timeAgo(o.createdAt)}
-                  {o.assignedTo && ` · 👤 ${o.assignedTo.split('@')[0]}`}
+                  {o.assignedTo && ` · ${o.assignedTo.split('@')[0]}`}
                 </div>
-                {o.lastMessage && <div className="small" style={{ color: 'var(--ink-2)' }}>💬 {o.lastMessage}</div>}
+                {o.lastMessage && <div className="small" style={{ color: 'var(--ink-2)' }}><Icon name="chat" size={14} /> {o.lastMessage}</div>}
               </div>
               <strong>{money(o.total, currency)}</strong>
               <StatusPill status={o.status} staff />

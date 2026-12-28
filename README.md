@@ -1,4 +1,4 @@
-# 🌸 Catálogo Mily
+# Shopping Mily
 
 Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño glass celeste, florecitas que siguen al mouse, carrito, pedidos por **WhatsApp** y chat interno.
 
@@ -11,7 +11,7 @@ Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño gl
 **Para los clientes**
 - Catálogo público con secciones (Mujer, Hombre, Deportivo…), búsqueda, filtros, ofertas y orden por precio
 - Ficha de producto con galería, tallas, colores, estado (Disponible / Por encargo con días de llegada / Agotado)
-- Favoritos 💙 y botón para compartir el producto
+- Favoritos y botón para compartir el producto
 - Carrito → crear cuenta / iniciar sesión → **Procesar pedido**:
   - se guarda en el panel
   - botón **Enviar por WhatsApp** con el detalle (productos, tallas, cantidades, total y links de las fotos)

@@ -12,6 +12,7 @@ import Favorites from './pages/Favorites'
 import Login from './pages/Login'
 import { MyOrderDetail, MyOrders } from './pages/MyOrders'
 import ProductPage from './pages/ProductPage'
+import Icon from './components/Icon'
 
 // El panel se carga aparte: los clientes nunca descargan su código
 const AdminRoutes = lazy(() => import('./pages/admin/AdminRoutes'))
@@ -52,17 +53,17 @@ export default function App() {
             path="*"
             element={
               <div className="container page">
-                <Empty emoji="🌷" title="Esta página no existe" />
+                <Empty icon="flor" title="Esta página no existe" />
               </div>
             }
           />
         </Routes>
       </main>
       <footer className="footer">
-        Hecho con 💙 · {store?.name || 'Catálogo Mily'} · {new Date().getFullYear()}
+        {store?.name || 'Shopping Mily'} <span className="sep" /> {new Date().getFullYear()}
       </footer>
       <CartDrawer />
-      {IS_DEMO && <div className="demo-banner glass">🧪 Modo demo · datos solo en este navegador</div>}
+      {IS_DEMO && <div className="demo-banner glass"><Icon name="demo" size={14} /> Modo demo · datos solo en este navegador</div>}
     </>
   )
 }

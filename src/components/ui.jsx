@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { ORDER_STATUS, PRODUCT_STATUS, statusLabel } from '../lib/config'
+import Icon from './Icon'
 
 export function Loader() {
   return (
@@ -10,10 +11,10 @@ export function Loader() {
   )
 }
 
-export function Empty({ emoji = '🌸', title, children }) {
+export function Empty({ icon = 'flor', title, children }) {
   return (
     <div className="empty glass">
-      <span className="emoji">{emoji}</span>
+      <span className="empty-ico"><Icon name={icon} size={30} /></span>
       <h3>{title}</h3>
       {children && <div className="muted">{children}</div>}
     </div>
@@ -46,8 +47,8 @@ export function Modal({ open, onClose, children, labelledBy }) {
 export function StatusPill({ status, staff = false }) {
   const s = ORDER_STATUS[status] || ORDER_STATUS.nuevo
   return (
-    <span className="status-pill" style={{ background: s.color }}>
-      {s.icon} {statusLabel(status, staff)}
+    <span className="status-pill" style={{ '--c': s.color }}>
+      <Icon name={s.icon} size={14} /> {statusLabel(status, staff)}
     </span>
   )
 }

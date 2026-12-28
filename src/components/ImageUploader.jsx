@@ -3,6 +3,7 @@ import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { MAX_IMAGES } from '../lib/config'
 import { friendlyError } from '../lib/format'
+import Icon from './Icon'
 
 const AT_ONCE = 3 // subidas simultáneas, para no ahogar el internet del celular
 
@@ -69,7 +70,7 @@ export default function ImageUploader({ storeId, images, onChange, onBusy }) {
           <div className="tile" key={img.url.slice(-40) + i}>
             <img src={img.thumb || img.url} alt="" onClick={() => makeMain(i)} title="Toca para hacerla principal" style={{ cursor: 'pointer' }} />
             <button type="button" className="x" onClick={() => removeAt(i)} aria-label="Quitar foto">
-              ✕
+              <Icon name="cerrar" size={14} />
             </button>
             {i === 0 && <span className="badge badge-new main-tag">Principal</span>}
           </div>
@@ -105,7 +106,7 @@ export default function ImageUploader({ storeId, images, onChange, onBusy }) {
             }}
           >
             <div>
-              <div style={{ fontSize: '1.6rem' }}>📷</div>
+              <Icon name="camara" size={24} />
               Agregar fotos
             </div>
           </div>

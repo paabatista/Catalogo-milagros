@@ -1,16 +1,14 @@
 import { useEffect, useRef } from 'react'
 
-// Florecitas que nacen donde pasa el mouse (o el dedo) y se desvanecen
-// flotando suavemente. Al hacer clic sale un pequeño ramillete.
+// Flores de línea fina que nacen donde pasa el mouse (o el dedo) y se
+// desvanecen flotando suavemente. Al hacer clic sale un pequeño ramillete.
 const PALETTES = [
-  { petal: '#ffffff', center: '#ffd36e' },
-  { petal: '#ffc9e0', center: '#fff3b8' },
-  { petal: '#dcd0ff', center: '#ffe08a' },
-  { petal: '#c4e8ff', center: '#ffffff' },
-  { petal: '#ffe3ee', center: '#ffadc9' },
-  { petal: '#e9fbff', center: '#a8dcff' },
+  { petal: '#b9e5f2', center: '#c6a15b' },
+  { petal: '#b9e5f2', center: '#f5f2ec' },
+  { petal: '#f5f2ec', center: '#c6a15b' },
+  { petal: '#c6a15b', center: '#b9e5f2' },
 ]
-const MAX = 170
+const MAX = 90
 
 export default function FlowerCursor() {
   const ref = useRef(null)
@@ -61,26 +59,24 @@ export default function FlowerCursor() {
     const drawFlower = (f) => {
       const grow = Math.min(1, f.age / 12)
       const scale = 0.35 + 0.65 * (1 - Math.pow(1 - grow, 3))
-      const alpha = Math.pow(f.life, 1.4) * 0.95
+      const alpha = Math.pow(f.life, 1.4) * 0.6
       ctx.save()
       ctx.translate(f.x, f.y)
       ctx.rotate(f.rot)
       ctx.scale(scale, scale)
       ctx.globalAlpha = alpha
-      ctx.shadowColor = 'rgba(120, 180, 240, 0.35)'
-      ctx.shadowBlur = 6
-      ctx.fillStyle = f.pal.petal
+      ctx.lineWidth = 1
+      ctx.strokeStyle = f.pal.petal
       const step = (Math.PI * 2) / f.petals
       for (let i = 0; i < f.petals; i++) {
         ctx.rotate(step)
         ctx.beginPath()
         ctx.ellipse(0, -f.r * 0.62, f.r * 0.42, f.r * 0.66, 0, 0, Math.PI * 2)
-        ctx.fill()
+        ctx.stroke()
       }
-      ctx.shadowBlur = 0
       ctx.fillStyle = f.pal.center
       ctx.beginPath()
-      ctx.arc(0, 0, f.r * 0.3, 0, Math.PI * 2)
+      ctx.arc(0, 0, f.r * 0.17, 0, Math.PI * 2)
       ctx.fill()
       ctx.restore()
     }
@@ -107,14 +103,13 @@ export default function FlowerCursor() {
       const y = e.clientY
       if (!last) last = { x, y }
       const d = Math.hypot(x - last.x, y - last.y)
-      if (d > 16) {
+      if (d > 30) {
         spawn(x, y)
-        if (Math.random() < 0.25) spawn(x, y)
         last = { x, y }
       }
     }
     const onDown = (e) => {
-      for (let i = 0; i < 9; i++) spawn(e.clientX, e.clientY, true)
+      for (let i = 0; i < 6; i++) spawn(e.clientX, e.clientY, true)
     }
     const onHide = () => {
       if (document.hidden) {

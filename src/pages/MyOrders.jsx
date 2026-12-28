@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { dateTime, friendlyError, money, timeAgo } from '../lib/format'
 import { buildOrderMessage, whatsappUrl } from '../lib/whatsapp'
+import Icon from '../components/Icon'
 
 export function MyOrders() {
   const { user } = useAuth()
@@ -19,15 +20,15 @@ export function MyOrders() {
 
   return (
     <div className="container page">
-      <h1>Mis pedidos 📦</h1>
+      <h1>Mis pedidos</h1>
       {error ? (
-        <Empty emoji="⚠️" title="No pudimos cargar tus pedidos">
+        <Empty icon="alerta" title="No pudimos cargar tus pedidos">
           {friendlyError(error)}
         </Empty>
       ) : !orders ? (
         <Loader />
       ) : orders.length === 0 ? (
-        <Empty emoji="🛍️" title="Aún no tienes pedidos">
+        <Empty icon="bolsa" title="Aún no tienes pedidos">
           <Link to="/" className="btn btn-primary">
             Ir al catálogo
           </Link>
@@ -67,7 +68,7 @@ export function MyOrderDetail() {
   if (!order)
     return (
       <div className="container page">
-        <Empty emoji="🔍" title="Pedido no encontrado" />
+        <Empty icon="sinresultados" title="Pedido no encontrado" />
       </div>
     )
 
@@ -86,7 +87,7 @@ export function MyOrderDetail() {
   return (
     <div className="container page">
       <Link to="/mis-pedidos" className="btn btn-ghost btn-sm" style={{ marginBottom: 14 }}>
-        ← Mis pedidos
+        <Icon name="volver" size={16} /> Mis pedidos
       </Link>
       <div className="product-layout">
         <div className="stack">
@@ -115,12 +116,12 @@ export function MyOrderDetail() {
               <span>Total</span>
               <span>{money(order.total, currency)}</span>
             </div>
-            {order.note && <p className="small" style={{ marginTop: 10 }}>📝 {order.note}</p>}
+            {order.note && <p className="small" style={{ marginTop: 10 }}><Icon name="nota" size={16} /> {order.note}</p>}
           </div>
           <div className="row">
             {store?.whatsapp && store.orderMode !== 'app' && (
               <a className="btn btn-wa" href={whatsappUrl(store.whatsapp, text)} target="_blank" rel="noopener noreferrer">
-                💬 Enviar por WhatsApp
+                <Icon name="chat" size={18} /> Enviar por WhatsApp
               </a>
             )}
             {order.status === 'nuevo' && (

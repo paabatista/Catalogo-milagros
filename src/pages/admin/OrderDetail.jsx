@@ -9,6 +9,7 @@ import { ORDER_STATUS, ROLES } from '../../lib/config'
 import { dateTime, friendlyError, money } from '../../lib/format'
 import { whatsappUrl } from '../../lib/whatsapp'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 export default function OrderDetail() {
   const { id } = useParams()
@@ -28,7 +29,7 @@ export default function OrderDetail() {
   }, [seesAllOrders, isStoreAdmin, storeId])
 
   if (order === undefined) return <Loader />
-  if (!order) return <Empty emoji="🔍" title="Pedido no encontrado o sin permiso" />
+  if (!order) return <Empty icon="sinresultados" title="Pedido no encontrado o sin permiso" />
 
   const update = (patch, msg) =>
     backend
@@ -65,7 +66,7 @@ export default function OrderDetail() {
       <div className="admin-head">
         <div>
           <Link to="/admin/pedidos" className="btn btn-ghost btn-sm">
-            ← Pedidos
+            <Icon name="volver" size={16} /> Pedidos
           </Link>
           <h1 style={{ fontSize: '2rem', margin: '6px 0 0' }}>Pedido #{order.code}</h1>
           <span className="muted small">{dateTime(order.createdAt)}</span>
@@ -83,7 +84,7 @@ export default function OrderDetail() {
                 <select className="select" value={order.status} onChange={(e) => update({ status: e.target.value }, 'Estado actualizado')}>
                   {Object.entries(ORDER_STATUS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v.icon} {v.staffLabel || v.label}
+                      {v.staffLabel || v.label}
                     </option>
                   ))}
                 </select>
@@ -134,17 +135,17 @@ export default function OrderDetail() {
               <span>Total</span>
               <span>{money(order.total, currency)}</span>
             </div>
-            {order.note && <p className="small" style={{ marginTop: 10 }}>📝 {order.note}</p>}
+            {order.note && <p className="small" style={{ marginTop: 10 }}><Icon name="nota" size={16} /> {order.note}</p>}
           </div>
 
           <div className="glass card stack" style={{ gap: 6 }}>
             <h3 style={{ margin: 0 }}>Cliente</h3>
-            <div>👤 {order.customerName}</div>
-            {order.customerPhone && <div>📱 {order.customerPhone}</div>}
-            {order.customerEmail && <div className="muted small">✉️ {order.customerEmail}</div>}
+            <div><Icon name="persona" size={16} /> {order.customerName}</div>
+            {order.customerPhone && <div><Icon name="telefono" size={16} /> {order.customerPhone}</div>}
+            {order.customerEmail && <div className="muted small"><Icon name="correo" size={16} /> {order.customerEmail}</div>}
             {order.customerPhone && (
               <a className="btn btn-wa" href={whatsappUrl(order.customerPhone, waText)} target="_blank" rel="noopener noreferrer" style={{ marginTop: 8 }}>
-                💬 Escribirle por WhatsApp
+                <Icon name="chat" size={18} /> Escribirle por WhatsApp
               </a>
             )}
           </div>
@@ -155,12 +156,12 @@ export default function OrderDetail() {
               <div className="row">
                 {canCancel && (
                   <button type="button" className="btn btn-soft" disabled={busy} onClick={cancelOrder}>
-                    ✖ Cancelar pedido
+                    <Icon name="cancelar" size={16} /> Cancelar pedido
                   </button>
                 )}
                 {isStoreAdmin && (
                   <button type="button" className="btn btn-danger" disabled={busy} onClick={deleteOrder}>
-                    🗑️ Eliminar pedido
+                    <Icon name="borrar" size={16} /> Eliminar pedido
                   </button>
                 )}
               </div>

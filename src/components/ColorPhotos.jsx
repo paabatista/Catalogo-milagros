@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { assignPhoto, photoIndexFor } from '../lib/colorPhotos'
+import Icon from './Icon'
 
 /** Mily elige qué foto corresponde a cada color. */
 export default function ColorPhotos({ colors, images, onChange }) {
@@ -23,7 +24,7 @@ export default function ColorPhotos({ colors, images, onChange }) {
         return (
           <div key={c} className={`color-row ${open === c ? 'open' : ''}`}>
             <button type="button" className="color-row-head" aria-expanded={open === c} onClick={() => setOpen(open === c ? '' : c)}>
-              {img ? <img src={img.thumb || img.url} alt="" /> : <span className="no-photo">📷</span>}
+              {img ? <img src={img.thumb || img.url} alt="" /> : <span className="no-photo"><Icon name="camara" size={16} /></span>}
               <span className="grow">{c}</span>
               <span className="small muted">{img ? 'Cambiar' : 'Elegir foto'}</span>
             </button>

@@ -14,6 +14,8 @@ import { landedCost, lotFor, lotPerKg, readCost, suggestPrice } from '../../lib/
 import { COST_CURRENCIES, rateTo } from '../../lib/rates'
 import { flattenTree } from '../../lib/sections'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
+import { sectionIcon } from '../../lib/sectionIcons'
 
 const EMPTY = {
   name: '',
@@ -153,7 +155,7 @@ export default function ProductForm() {
       const kept = new Set(data.images.map((i) => i.url))
       const all = [...originalImages, ...seenImages.current.values()]
       backend.deleteImages(storeId, all.filter((i, n) => !kept.has(i.url) && all.findIndex((x) => x.url === i.url) === n)).catch(() => {})
-      toast(isNew ? 'Producto creado 🎉' : 'Cambios guardados')
+      toast(isNew ? 'Producto creado' : 'Cambios guardados')
       nav('/admin/productos')
     } catch (err) {
       setError(friendlyError(err))
@@ -169,7 +171,7 @@ export default function ProductForm() {
       <div className="admin-head">
         <div>
           <Link to="/admin/productos" className="btn btn-ghost btn-sm">
-            ← Productos
+            <Icon name="volver" size={16} /> Productos
           </Link>
           <h1 style={{ fontSize: '2rem', margin: '6px 0 0' }}>{isNew ? 'Nuevo producto' : 'Editar producto'}</h1>
         </div>
@@ -268,7 +270,7 @@ export default function ProductForm() {
               Visible en el catálogo
             </Switch>
             <Switch checked={form.featured} onChange={(v) => setForm({ ...form, featured: v })}>
-              ⭐ Destacado
+              Destacado
             </Switch>
           </div>
 
@@ -287,8 +289,7 @@ export default function ProductForm() {
                       className={`chip chip-option ${form.sectionIds.includes(s.id) ? 'active' : ''} ${s.depth ? 'chip-sub' : ''}`}
                       onClick={() => toggleSection(s.id)}
                     >
-                      {s.depth ? '↳ ' : ''}
-                      {s.emoji} {s.name}
+                      <Icon name={sectionIcon(s) || (s.depth ? 'sub' : 'etiqueta')} size={14} /> {s.name}
                     </button>
                   </div>
                 ))}
@@ -301,8 +302,8 @@ export default function ProductForm() {
 
           <details className="calc stack" open={calcOpen} onToggle={(e) => setCalcOpen(e.currentTarget.open)}>
             <summary className="row between" style={{ cursor: 'pointer', listStyle: 'none' }}>
-              <h3 style={{ margin: 0 }}>🧮 Calculadora de costos</h3>
-              <span className="badge badge-muted">{calcOpen ? 'Privado ▲' : 'Abrir ▼'}</span>
+              <h3 style={{ margin: 0 }}><Icon name="calculadora" size={18} /> Calculadora de costos</h3>
+              <span className="badge badge-muted">{calcOpen ? 'Privado' : 'Abrir'} <Icon name="desplegar" size={13} className={calcOpen ? 'flip' : ''} /></span>
             </summary>
             <p className="small" style={{ margin: '10px 0 0' }}>
               Solo te sugiere un precio. Nada de esto lo ve el cliente y no cambia tu precio a menos que toques “Usar precio sugerido”.

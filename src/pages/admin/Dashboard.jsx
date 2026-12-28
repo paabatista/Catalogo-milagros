@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { backend } from '../../lib/backend'
 import { money, timeAgo, toDate } from '../../lib/format'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 export default function Dashboard() {
   const { storeId, store, orders } = useAdmin()
@@ -25,11 +26,11 @@ export default function Dashboard() {
     <div>
       <div className="admin-head">
         <div>
-          <h1 style={{ fontSize: '2.2rem', margin: 0 }}>Hola{hello ? `, ${hello}` : ''} 🌸</h1>
+          <h1 style={{ fontSize: '2.2rem', margin: 0 }}>Hola{hello ? `, ${hello}` : ''}</h1>
           <p style={{ margin: 0 }}>{isSuper ? 'Tienes control total.' : 'Así va tu tienda hoy.'}</p>
         </div>
         <Link to="/admin/productos/nuevo" className="btn btn-primary">
-          + Nuevo producto
+          <Icon name="mas" size={16} /> Nuevo producto
         </Link>
       </div>
 
@@ -71,11 +72,11 @@ export default function Dashboard() {
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 style={{ margin: 0 }}>Últimos pedidos</h3>
             <Link to="/admin/pedidos" className="btn btn-ghost btn-sm">
-              Ver todos →
+              Ver todos <Icon name="ir" size={16} />
             </Link>
           </div>
           {orders.length === 0 ? (
-            <p className="muted">Aún no hay pedidos. ¡Ya llegarán! 💙</p>
+            <p className="muted">Aún no hay pedidos. Ya llegarán.</p>
           ) : (
             <div className="stack" style={{ gap: 6 }}>
               {orders.slice(0, 6).map((o) => (

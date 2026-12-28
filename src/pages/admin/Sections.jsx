@@ -5,14 +5,15 @@ import { backend } from '../../lib/backend'
 import { friendlyError } from '../../lib/format'
 import { childrenOf, descendantIds, flattenTree, MAX_DEPTH } from '../../lib/sections'
 import { useAdmin } from './adminContext'
-
-const IDEAS = ['👗', '👔', '🏃‍♀️', '👟', '👜', '💍', '🧢', '👶', '🏠', '💄', '🩱', '🧥', '🎀', '⌚', '🕶️', '🌸']
+import Icon from '../../components/Icon'
+import IconPicker from '../../components/IconPicker'
+import { sectionIcon, toneOf } from '../../lib/sectionIcons'
 
 export default function Sections() {
   const { storeId } = useAdmin()
   const toast = useToast()
   const [sections, setSections] = useState(null)
-  const [draft, setDraft] = useState({ name: '', emoji: '🌸' })
+  const [draft, setDraft] = useState({ name: '', emoji: 'etiqueta' })
   const [editing, setEditing] = useState(null)
   const [subFor, setSubFor] = useState(null) // id de la sección a la que se le agrega una subcategoría
   const [subDraft, setSubDraft] = useState({ name: '', emoji: '' })
@@ -27,7 +28,7 @@ export default function Sections() {
     if (!draft.name.trim()) return
     try {
       await backend.saveSection(storeId, { name: draft.name.trim().slice(0, 40), emoji: draft.emoji, order: nextOrder(null), active: true, parentId: null })
-      setDraft({ name: '', emoji: '🌸' })
+      setDraft({ name: '', emoji: 'etiqueta' })
       toast('Sección creada')
     } catch (err) {
       toast(friendlyError(err), 'error')
@@ -92,23 +93,19 @@ export default function Sections() {
       </div>
       <form className="glass card stack" onSubmit={add} style={{ marginBottom: 18 }}>
         <div className="row">
-          <select className="select" style={{ width: 80, fontSize: '1.2rem' }} value={draft.emoji} onChange={(e) => setDraft({ ...draft, emoji: e.target.value })} aria-label="Ícono">
-            {IDEAS.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+          <IconPicker value={draft.emoji} onChange={(emoji) => setDraft({ ...draft, emoji })} />
           <input className="input grow" style={{ width: 'auto' }} placeholder="Nombre de la sección principal" maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <button className="btn btn-primary">Agregar</button>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          Para crear subcategorías (por ejemplo dentro de una sección, y dentro de esa otra más), toca <strong>＋ Sub</strong> en la sección donde la quieras.
+          Para crear subcategorías (por ejemplo dentro de una sección, y dentro de esa otra más), toca <strong>+ Sub</strong> en la sección donde la quieras.
         </p>
       </form>
 
       {!sections ? (
         <Loader />
       ) : sections.length === 0 ? (
-        <Empty emoji="🗂️" title="Crea tu primera sección" />
+        <Empty icon="secciones" title="Crea tu primera sección" />
       ) : (
         <div className="stack" style={{ gap: 8 }}>
           {tree.map((s) => {
@@ -117,8 +114,8 @@ export default function Sections() {
             const canAddSub = s.depth < MAX_DEPTH - 1
             return (
               <div key={s.id} style={{ marginLeft: `min(${s.depth * 28}px, ${s.depth * 6}vw)` }}>
-                <div className={`glass order-row section-row ${s.depth ? 'is-sub' : ''}`} style={{ gridTemplateColumns: 'auto 1fr auto auto' }}>
-                  <span style={{ fontSize: s.depth ? '1.1rem' : '1.5rem', minWidth: 22, textAlign: 'center' }}>{s.emoji || (s.depth ? '↳' : '🗂️')}</span>
+                <div data-tone={toneOf(all, s.id)} className={`glass order-row section-row ${s.depth ? 'is-sub' : ''}`} style={{ gridTemplateColumns: 'auto 1fr auto auto' }}>
+                  <IconPicker optional={s.depth > 0} value={sectionIcon(s) || 'sub'} onChange={(emoji) => update(s, { emoji })} size={s.depth ? 16 : 20} label={`Cambiar ícono de ${s.name}`} />
                   {editing === s.id ? (
                     <input
                       className="input"
@@ -149,32 +146,27 @@ export default function Sections() {
                         }}
                         title="Agregar subcategoría"
                       >
-                        ＋ Sub
+                        <Icon name="mas" size={14} /> Sub
                       </button>
                     )}
                     <button className="btn btn-ghost btn-sm" onClick={() => move(s, -1)} disabled={idx <= 0} aria-label="Subir">
-                      ↑
+                      <Icon name="arriba" size={16} />
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => move(s, 1)} disabled={idx === siblings.length - 1} aria-label="Bajar">
-                      ↓
+                      <Icon name="abajo" size={16} />
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => setEditing(s.id)} aria-label="Renombrar">
-                      ✏️
+                      <Icon name="editar" size={16} />
                     </button>
                     <button className="btn btn-ghost btn-sm" onClick={() => remove(s)} aria-label="Eliminar">
-                      🗑️
+                      <Icon name="borrar" size={16} />
                     </button>
                   </div>
                 </div>
 
                 {subFor === s.id && (
                   <form className="glass card row sub-form" onSubmit={(e) => addSub(e, s)} style={{ marginTop: 6, marginLeft: 'min(28px, 6vw)', padding: 12, gap: 8 }}>
-                    <select className="select" style={{ width: 74 }} value={subDraft.emoji} onChange={(e) => setSubDraft({ ...subDraft, emoji: e.target.value })} aria-label="Ícono (opcional)">
-                      <option value="">—</option>
-                      {IDEAS.map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
+                    <IconPicker optional value={subDraft.emoji} onChange={(emoji) => setSubDraft({ ...subDraft, emoji })} label="Ícono (opcional)" />
                     <input
                       className="input grow"
                       style={{ width: 'auto' }}

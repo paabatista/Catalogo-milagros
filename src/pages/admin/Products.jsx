@@ -8,6 +8,7 @@ import { friendlyError, money, normalize } from '../../lib/format'
 import { productProfit } from '../../lib/pricing'
 import { flattenTree, pathLabel, productInSection } from '../../lib/sections'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 export default function Products() {
   const { storeId, store } = useAdmin()
@@ -61,11 +62,12 @@ export default function Products() {
       <div className="admin-head">
         <h1 style={{ fontSize: '2rem', margin: 0 }}>Productos</h1>
         <Link to="/admin/productos/nuevo" className="btn btn-primary">
-          + Nuevo producto
+          <Icon name="mas" size={16} /> Nuevo producto
         </Link>
       </div>
       <div className="toolbar">
         <label className="search">
+          <Icon name="buscar" size={18} />
           <input className="input" placeholder="Buscar producto…" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <select className="select" value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -73,11 +75,10 @@ export default function Products() {
           {flattenTree(sections).map((s) => (
             <option key={s.id} value={s.id}>
               {'\u00a0\u00a0\u00a0'.repeat(s.depth)}
-              {s.depth ? '↳ ' : ''}
-              {s.emoji} {s.name}
+              {s.name}
             </option>
           ))}
-          <option value="ocultos">🙈 Ocultos</option>
+          <option value="ocultos">Ocultos</option>
           {showProfit && <option value="perdida">Con pérdida ({losing})</option>}
           {showProfit && <option value="incompletos">Falta costo o peso ({incomplete})</option>}
         </select>
@@ -97,7 +98,7 @@ export default function Products() {
       {!products ? (
         <Loader />
       ) : list.length === 0 ? (
-        <Empty emoji="👗" title={products.length ? 'Sin resultados' : 'Aún no hay productos'}>
+        <Empty icon="vestido" title={products.length ? 'Sin resultados' : 'Aún no hay productos'}>
           {!products.length && (
             <Link to="/admin/productos/nuevo" className="btn btn-primary">
               Agregar el primero
@@ -123,7 +124,7 @@ export default function Products() {
                   <td className="c-img">{p.images?.[0] ? <img className="thumb" src={p.images[0].thumb || p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
                   <td className="c-name">
                     <Link to={`/admin/productos/${p.id}`} style={{ fontWeight: 600 }}>
-                      {p.featured && '⭐ '}
+                      {p.featured && <Icon name="estrella" size={13} filled className="gold" />}{' '}
                       {p.name}
                     </Link>
                     <div className="muted small">
@@ -145,14 +146,14 @@ export default function Products() {
                   </td>
                   <td className="c-actions">
                     <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
-                      <button className="btn btn-ghost btn-sm" title="Destacar" onClick={() => patch(p, { featured: !p.featured })}>
-                        {p.featured ? '⭐' : '☆'}
+                      <button className="btn btn-ghost btn-sm" title="Destacar" aria-label="Destacar" onClick={() => patch(p, { featured: !p.featured })}>
+                        <Icon name="estrella" size={16} filled={p.featured} className={p.featured ? 'gold' : ''} />
                       </button>
-                      <Link to={`/admin/productos/${p.id}`} className="btn btn-ghost btn-sm" title="Editar">
-                        ✏️
+                      <Link to={`/admin/productos/${p.id}`} className="btn btn-ghost btn-sm" title="Editar" aria-label="Editar">
+                        <Icon name="editar" size={16} />
                       </Link>
-                      <button className="btn btn-ghost btn-sm" title="Eliminar" onClick={() => remove(p)}>
-                        🗑️
+                      <button className="btn btn-ghost btn-sm" title="Eliminar" aria-label="Eliminar" onClick={() => remove(p)}>
+                        <Icon name="borrar" size={16} />
                       </button>
                     </div>
                   </td>

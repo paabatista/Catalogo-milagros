@@ -5,6 +5,7 @@ import { backend } from '../../lib/backend'
 import { ROLES, SUPERADMIN_EMAIL } from '../../lib/config'
 import { friendlyError } from '../../lib/format'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -72,7 +73,7 @@ export default function Team() {
       </div>
 
       <form className="glass card stack" onSubmit={sendInvite}>
-        <h3 style={{ margin: 0 }}>✉️ Invitar a alguien</h3>
+        <h3 style={{ margin: 0 }}><Icon name="correo" size={18} /> Invitar a alguien</h3>
         <div className="form-grid">
           <label className="field">
             <span>Correo</span>
@@ -114,7 +115,7 @@ export default function Team() {
       </form>
 
       <div className="glass card">
-        <h3>👥 Equipo</h3>
+        <h3><Icon name="equipo" size={18} /> Equipo</h3>
         {!staff ? (
           <Loader />
         ) : staff.length === 0 ? (
@@ -140,7 +141,7 @@ export default function Team() {
                       <div className="muted small">{s.id}</div>
                     </td>
                     <td className="t-role" data-label="Rol">
-                      <select className="select" style={{ padding: '6px 10px' }} value={s.role} onChange={(e) => patch(s, { role: e.target.value })}>
+                      <select className="select" style={{ padding: '6px 34px 6px 10px' }} value={s.role} onChange={(e) => patch(s, { role: e.target.value })}>
                         {Object.entries(ROLES).map(([k, v]) => (
                           <option key={k} value={k}>
                             {v.label}
@@ -161,7 +162,7 @@ export default function Team() {
                         onClick={() => confirm(`¿Quitar acceso a ${s.id}?`) && backend.deleteStaff(s.id).catch((e) => toast(friendlyError(e), 'error'))}
                         aria-label="Quitar"
                       >
-                        🗑️
+                        <Icon name="borrar" size={16} />
                       </button>
                     </td>
                   </tr>
@@ -173,7 +174,7 @@ export default function Team() {
       </div>
 
       <div className="glass card stack">
-        <h3 style={{ margin: 0 }}>🏪 Tiendas</h3>
+        <h3 style={{ margin: 0 }}><Icon name="tienda" size={18} /> Tiendas</h3>
         <p className="small" style={{ margin: 0 }}>
           Cada tienda tiene sus datos aislados (productos, pedidos y fotos). Estás administrando: <strong>{storeId}</strong>
         </p>

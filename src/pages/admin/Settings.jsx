@@ -8,6 +8,7 @@ import { friendlyError, money } from '../../lib/format'
 import { DEFAULT_PRICING, lotPerKg } from '../../lib/pricing'
 import { DEFAULT_RATES, needsRate } from '../../lib/rates'
 import { useAdmin } from './adminContext'
+import Icon from '../../components/Icon'
 
 const FIELDS = ['name', 'tagline', 'announcement', 'whatsapp', 'instagram', 'currency', 'orderMode', 'ordersEnabled', 'publicCatalog', 'cnyRate', 'usdRate', 'eurRate']
 
@@ -79,7 +80,7 @@ export default function Settings() {
         shippingPerKg: null,
         defaultMargin: null,
       })
-      toast('Ajustes guardados 🌸')
+      toast('Ajustes guardados')
     } catch (err) {
       toast(friendlyError(err), 'error')
     } finally {
@@ -121,7 +122,7 @@ export default function Settings() {
           </label>
           <label className="field">
             <span>Anuncio (aparece arriba del catálogo)</span>
-            <input className="input" value={form.announcement} onChange={set('announcement')} maxLength={200} placeholder="🌸 Nuevo lote llega el viernes" />
+            <input className="input" value={form.announcement} onChange={set('announcement')} maxLength={200} placeholder="Nuevo lote llega el viernes" />
           </label>
           <div className="form-grid">
             <label className="field">
@@ -156,7 +157,7 @@ export default function Settings() {
         </div>
 
         <div className="glass card stack">
-          <h3 style={{ margin: 0 }}>🧮 Calculadora Oopbuy</h3>
+          <h3 style={{ margin: 0 }}><Icon name="calculadora" size={18} /> Calculadora Oopbuy</h3>
           <p className="small" style={{ margin: 0 }}>
             Las tasas pasan el costo (en dólares, yuanes o euros) a la moneda de tu tienda. Si es la misma moneda de tu tienda, no hace falta tasa.
           </p>
@@ -210,7 +211,7 @@ export default function Settings() {
                     <strong>{Number(l.kg) > 0 ? money(lotPerKg(l), form.currency) : '—'}</strong>
                   </div>
                   <button type="button" className="btn btn-ghost btn-sm" disabled={calc.lots.length < 2} onClick={() => removeLot(i)} aria-label={`Quitar ${l.name || 'lote'}`}>
-                    ✕
+                    <Icon name="cerrar" size={16} />
                   </button>
                 </div>
               ))}
@@ -259,7 +260,7 @@ export default function Settings() {
 
         {IS_DEMO && (
           <div className="glass card row between">
-            <span>🧪 Modo demo: borrar todo y volver a los datos de ejemplo.</span>
+            <span>Modo demo: borrar todo y volver a los datos de ejemplo.</span>
             <button
               type="button"
               className="btn btn-danger"

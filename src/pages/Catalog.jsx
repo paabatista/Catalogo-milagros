@@ -8,6 +8,8 @@ import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { friendlyError, normalize } from '../lib/format'
 import { childrenOf, pathOf, productInSection } from '../lib/sections'
+import Icon from '../components/Icon'
+import { sectionIcon, toneOf } from '../lib/sectionIcons'
 
 export default function Catalog() {
   const { store, storeId, sections, products, loadingProducts, loadingStore, error } = useStore()
@@ -19,6 +21,8 @@ export default function Catalog() {
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const section = params.get('s') || ''
   const path = section && section !== 'ofertas' ? pathOf(sections, section) : []
+  const current = path[path.length - 1]
+  const tone = toneOf(sections, section)
 
   // En celular, que cada fila de secciones deslice hasta la ficha elegida
   useEffect(() => {
@@ -51,22 +55,22 @@ export default function Catalog() {
   if (!loadingStore && !store) {
     return (
       <div className="container page">
-        <Empty emoji="🪴" title="La tienda aún no está creada">
+        <Empty icon="tienda" title="La tienda aún no está creada">
           {isSuper ? (
             <button
               className="btn btn-primary"
               style={{ marginTop: 14 }}
               onClick={() =>
                 backend
-                  .createStore(storeId, { name: 'Catálogo Mily', tagline: 'Moda bonita, elegida con cariño ✨', whatsapp: '' })
-                  .then(() => toast('Tienda creada 🎉'))
+                  .createStore(storeId, { name: 'Shopping Mily', tagline: 'Moda bonita, elegida con cariño', whatsapp: '' })
+                  .then(() => toast('Tienda creada'))
                   .catch((e) => toast(friendlyError(e), 'error'))
               }
             >
               Crear tienda “{storeId}”
             </button>
           ) : (
-            <p>Vuelve pronto 💙</p>
+            <p>Vuelve pronto</p>
           )}
         </Empty>
       </div>
@@ -76,7 +80,7 @@ export default function Catalog() {
   if (store && store.publicCatalog === false && !user) {
     return (
       <div className="container page">
-        <Empty emoji="🔐" title="Catálogo privado">
+        <Empty icon="candado" title="Catálogo privado">
           <p>Inicia sesión para ver los productos.</p>
           <Link to="/entrar" className="btn btn-primary">
             Entrar
@@ -101,7 +105,7 @@ export default function Catalog() {
             </a>
             {store?.whatsapp && (
               <a className="btn btn-soft" href={`https://wa.me/${store.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
-                💬 Escríbenos
+                <Icon name="chat" size={18} /> Escríbenos
               </a>
             )}
           </div>
@@ -110,7 +114,7 @@ export default function Catalog() {
           <Link to={`/p/${featured.id}`} className="hero-card glass hide-mobile" style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 18, alignItems: 'center' }}>
             {featured.images?.[0] && <img src={featured.images[0].thumb || featured.images[0].url} alt="" style={{ width: 130, height: 160, objectFit: 'cover', borderRadius: 18 }} />}
             <div style={{ position: 'relative' }}>
-              <span className="badge badge-new">⭐ Destacado</span>
+              <span className="badge badge-new"><Icon name="estrella" size={12} /> Destacado</span>
               <h3 style={{ marginTop: 10 }}>{featured.name}</h3>
               <p className="small" style={{ margin: 0 }}>{(featured.description || '').slice(0, 90)}</p>
             </div>
@@ -120,19 +124,32 @@ export default function Catalog() {
 
       <div id="productos" className="chips" role="tablist" aria-label="Secciones">
         <button className={`chip ${!section ? 'active' : ''}`} onClick={() => setParams({})}>
-          ✨ Todo
+          <Icon name="todo" size={16} /> Todo
         </button>
         {hasSales && (
           <button className={`chip ${section === 'ofertas' ? 'active' : ''}`} onClick={() => setParams({ s: 'ofertas' })}>
-            🏷️ Ofertas
+            <Icon name="etiqueta" size={16} /> Ofertas
           </button>
         )}
         {childrenOf(sections, null).map((s) => (
-          <button key={s.id} className={`chip ${path[0]?.id === s.id ? 'active' : ''}`} onClick={() => setParams({ s: s.id })}>
-            {s.emoji} {s.name}
+          <button key={s.id} data-tone={toneOf(sections, s.id)} className={`chip ${path[0]?.id === s.id ? 'active' : ''}`} onClick={() => setParams({ s: s.id })}>
+            <Icon name={sectionIcon(s)} size={16} /> {s.name}
           </button>
         ))}
       </div>
+
+      {current && (
+        <div className="cat-band" data-tone={tone}>
+          <Icon name={sectionIcon(current) || sectionIcon(path[0])} size={34} />
+          <div>
+            <h2>{current.name}</h2>
+            <small>
+              {path.length > 1 && `${path.slice(0, -1).map((s) => s.name).join(' › ')} · `}
+              {filtered.length === 1 ? '1 producto' : `${filtered.length} productos`}
+            </small>
+          </div>
+        </div>
+      )}
 
       {/* Subcategorías: una fila por cada nivel elegido */}
       {path.map((node) => {
@@ -140,13 +157,13 @@ export default function Catalog() {
         if (!kids.length) return null
         const chosen = path.find((x) => x.parentId === node.id)
         return (
-          <div key={node.id} className="chips chips-sub" role="tablist" aria-label={`Subcategorías de ${node.name}`}>
+          <div key={node.id} data-tone={tone} className="chips chips-sub" role="tablist" aria-label={`Subcategorías de ${node.name}`}>
             <button className={`chip chip-sm ${!chosen ? 'active' : ''}`} onClick={() => setParams({ s: node.id })}>
               Todo {node.name}
             </button>
             {kids.map((k) => (
               <button key={k.id} className={`chip chip-sm ${chosen?.id === k.id ? 'active' : ''}`} onClick={() => setParams({ s: k.id })}>
-                {k.emoji} {k.name}
+                <Icon name={sectionIcon(k)} size={14} /> {k.name}
               </button>
             ))}
           </div>
@@ -155,6 +172,7 @@ export default function Catalog() {
 
       <div className="toolbar">
         <label className="search">
+          <Icon name="buscar" size={18} />
           <input className="input" placeholder="Buscar vestidos, tenis, colores…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
         </label>
         <select className="select" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Ordenar">
@@ -169,7 +187,7 @@ export default function Catalog() {
       </div>
 
       {error ? (
-        <Empty emoji="⚠️" title="No pudimos cargar el catálogo">
+        <Empty icon="alerta" title="No pudimos cargar el catálogo">
           {friendlyError(error)}
         </Empty>
       ) : loadingProducts ? (
@@ -179,7 +197,7 @@ export default function Catalog() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <Empty emoji="🔎" title="No encontramos productos">
+        <Empty icon="sinresultados" title="No encontramos productos">
           Prueba con otra búsqueda o sección.
         </Empty>
       ) : (

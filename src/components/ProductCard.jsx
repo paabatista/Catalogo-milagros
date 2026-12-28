@@ -4,6 +4,7 @@ import { useStore } from '../context/StoreContext'
 import { useToast } from '../context/ToastContext'
 import { money } from '../lib/format'
 import { ProductStatusBadge } from './ui'
+import Icon from './Icon'
 
 export default function ProductCard({ product, index = 0 }) {
   const { add, toggleFav, isFav } = useCart()
@@ -31,7 +32,7 @@ export default function ProductCard({ product, index = 0 }) {
           aria-label={fav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
           aria-pressed={fav}
         >
-          {fav ? '💙' : '🤍'}
+          <Icon name="corazon" size={18} filled={fav} />
         </button>
         {!soldOut && (
           <div className="p-quick">

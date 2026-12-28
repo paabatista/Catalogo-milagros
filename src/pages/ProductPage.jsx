@@ -8,6 +8,8 @@ import { useToast } from '../context/ToastContext'
 import { backend } from '../lib/backend'
 import { photoIndexFor } from '../lib/colorPhotos'
 import { money } from '../lib/format'
+import Icon from '../components/Icon'
+import { sectionIcon, toneOf } from '../lib/sectionIcons'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -55,7 +57,7 @@ export default function ProductPage() {
   if (!product)
     return (
       <div className="container page">
-        <Empty emoji="🥺" title="Este producto ya no está disponible">
+        <Empty icon="bolsa" title="Este producto ya no está disponible">
           <Link to="/" className="btn btn-primary">
             Volver al catálogo
           </Link>
@@ -90,7 +92,7 @@ export default function ProductPage() {
   async function share() {
     const url = window.location.href
     try {
-      if (navigator.share) await navigator.share({ title: product.name, text: `Mira esto en ${store?.name || 'Catálogo Mily'} 💙`, url })
+      if (navigator.share) await navigator.share({ title: product.name, text: `Mira esto en ${store?.name || 'Shopping Mily'}`, url })
       else {
         await navigator.clipboard.writeText(url)
         toast('Enlace copiado')
@@ -103,7 +105,7 @@ export default function ProductPage() {
   return (
     <div className="container page">
       <Link to="/" className="btn btn-ghost btn-sm" style={{ marginBottom: 14 }}>
-        ← Catálogo
+        <Icon name="volver" size={16} /> Catálogo
       </Link>
       <div className="product-layout">
         <div>
@@ -122,8 +124,8 @@ export default function ProductPage() {
         <div className="glass card stack" style={{ padding: 28 }}>
           <div className="row">
             {sectionNames.map((s) => (
-              <Link key={s.id} to={`/?s=${s.id}`} className="badge badge-new">
-                {s.emoji} {s.name}
+              <Link key={s.id} to={`/?s=${s.id}`} className="badge badge-new" data-tone={toneOf(sections, s.id)}>
+                <Icon name={sectionIcon(s)} size={13} /> {s.name}
               </Link>
             ))}
             <ProductStatusBadge product={product} />
@@ -136,7 +138,7 @@ export default function ProductPage() {
           </div>
           {product.status === 'encargo' && (
             <div className="info-box">
-              ✈️ <strong>Producto por encargo{product.etaDays ? `: llega en aprox. ${product.etaDays} días` : ''}.</strong> Te avisamos cuando esté listo.
+              <Icon name="avion" size={16} /> <strong>Producto por encargo{product.etaDays ? `: llega en aprox. ${product.etaDays} días` : ''}.</strong> Te avisamos cuando esté listo.
             </div>
           )}
           {product.description && <p style={{ whiteSpace: 'pre-line', margin: 0 }}>{product.description}</p>}
@@ -173,7 +175,7 @@ export default function ProductPage() {
                   <img src={colorPhoto.thumb || colorPhoto.url} alt={`${product.name} en ${color}`} />
                   <span>
                     <strong>{color}</strong>
-                    <small className="muted">Ver foto grande ↑</small>
+                    <small className="muted">Ver foto grande <Icon name="arriba" size={12} /></small>
                   </span>
                 </button>
               )}
@@ -193,14 +195,14 @@ export default function ProductPage() {
               </button>
             </>
           ) : (
-            <div className="info-box">Este producto está agotado por ahora 🥺 Escríbenos si lo quieres por encargo.</div>
+            <div className="info-box">Este producto está agotado por ahora. Escríbenos si lo quieres por encargo.</div>
           )}
           <div className="row">
             <button className="btn btn-ghost btn-sm" onClick={() => toggleFav(product.id)}>
-              {isFav(product.id) ? '💙 En favoritos' : '🤍 Guardar'}
+              <Icon name="corazon" size={16} filled={isFav(product.id)} /> {isFav(product.id) ? 'En favoritos' : 'Guardar'}
             </button>
             <button className="btn btn-ghost btn-sm" onClick={share}>
-              ↗ Compartir
+              <Icon name="compartir" size={16} /> Compartir
             </button>
           </div>
         </div>
