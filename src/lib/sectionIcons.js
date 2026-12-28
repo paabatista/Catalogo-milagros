@@ -34,12 +34,8 @@ export const TONES = {
 }
 export const NO_TONE = 'ninguno'
 
-/** Color de la sección principal: el que eligió Mily o, si no ha elegido, navy para Caballero y burgundy para Dama. */
+/** Color de la sección principal: solo si Mily eligió uno; si no, va en negro con borde plateado. */
 export function toneOf(sections, id) {
-  const root = pathOf(sections, id)[0]
-  if (root?.tone === NO_TONE) return undefined
-  if (TONES[root?.tone]) return root.tone
-  if (is(root?.name, /^(caballeros?|hombres?|men)\b/)) return 'caballero'
-  if (is(root?.name, /^(damas?|mujer(es)?|women)\b/)) return 'dama'
-  return undefined
+  const tone = pathOf(sections, id)[0]?.tone
+  return TONES[tone] ? tone : undefined
 }

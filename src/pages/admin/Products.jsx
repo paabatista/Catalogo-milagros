@@ -124,7 +124,7 @@ export default function Products() {
                   <td className="c-img">{p.images?.[0] ? <img className="thumb" src={p.images[0].thumb || p.images[0].url} alt="" /> : <span className="thumb" style={{ display: 'block' }} />}</td>
                   <td className="c-name">
                     <Link to={`/admin/productos/${p.id}`} style={{ fontWeight: 600 }}>
-                      {p.featured && <Icon name="estrella" size={13} filled className="gold" />}{' '}
+                      {p.featured && <Icon name="estrella" size={13} filled className="star-on" />}{' '}
                       {p.name}
                     </Link>
                     <div className="muted small">
@@ -147,7 +147,7 @@ export default function Products() {
                   <td className="c-actions">
                     <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
                       <button className="btn btn-ghost btn-sm" title="Destacar" aria-label="Destacar" onClick={() => patch(p, { featured: !p.featured })}>
-                        <Icon name="estrella" size={16} filled={p.featured} className={p.featured ? 'gold' : ''} />
+                        <Icon name="estrella" size={16} filled={p.featured} className={p.featured ? 'star-on' : ''} />
                       </button>
                       <Link to={`/admin/productos/${p.id}`} className="btn btn-ghost btn-sm" title="Editar" aria-label="Editar">
                         <Icon name="editar" size={16} />

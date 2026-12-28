@@ -1,6 +1,6 @@
 # Shopping Mily
 
-Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño glass celeste, florecitas que siguen al mouse, carrito, pedidos por **WhatsApp** y chat interno.
+Catálogo web para mostrar y vender productos traídos de **Oopbuy**. Diseño negro con una luz Ice Blue que sigue al mouse, carrito, pedidos por **WhatsApp** y chat interno.
 
 **Stack:** React + Vite (webapp) · GitHub · Vercel (hosting) · Firebase en plan gratis Spark (Auth, Firestore, App Check) · **Vercel Blob** para las fotos (gratis)
 

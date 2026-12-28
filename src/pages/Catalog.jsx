@@ -49,6 +49,7 @@ export default function Catalog() {
   }, [products, section, q, sort, onlyAvailable, sections])
 
   const featured = products.filter((p) => p.featured).slice(0, 1)[0]
+  const roots = childrenOf(sections, null)
   const hasSales = products.some((p) => p.comparePrice > p.price)
 
   // Tienda aún no creada (Firebase recién configurado)
@@ -98,13 +99,13 @@ export default function Catalog() {
           <h1>
             Encuentra algo <em>lindo</em> para ti
           </h1>
-          <p style={{ fontSize: '1.08rem', maxWidth: 520 }}>{store?.tagline || 'Moda bonita, elegida con cariño y traída para ti.'}</p>
+          <p className="tagline">{store?.tagline || 'Moda bonita, elegida con cariño y traída para ti.'}</p>
           <div className="row">
             <a href="#productos" className="btn btn-primary">
-              Ver catálogo
+              <Icon name="bolsa" size={18} /> Ver catálogo
             </a>
             {store?.whatsapp && (
-              <a className="btn btn-soft" href={`https://wa.me/${store.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-line" href={`https://wa.me/${store.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">
                 <Icon name="chat" size={18} /> Escríbenos
               </a>
             )}
@@ -122,7 +123,7 @@ export default function Catalog() {
         )}
       </section>
 
-      <div id="productos" className="chips" role="tablist" aria-label="Secciones">
+      <div id="productos" className="chips chips-main" role="tablist" aria-label="Secciones">
         <button className={`chip ${!section ? 'active' : ''}`} onClick={() => setParams({})}>
           <Icon name="todo" size={16} /> Todo
         </button>
@@ -131,7 +132,7 @@ export default function Catalog() {
             <Icon name="etiqueta" size={16} /> Ofertas
           </button>
         )}
-        {childrenOf(sections, null).map((s) => (
+        {roots.map((s) => (
           <button key={s.id} data-tone={toneOf(sections, s.id)} className={`chip ${path[0]?.id === s.id ? 'active' : ''}`} onClick={() => setParams({ s: s.id })}>
             <Icon name={sectionIcon(s)} size={16} /> {s.name}
           </button>
@@ -182,6 +183,18 @@ export default function Catalog() {
           Solo disponibles
         </button>
       </div>
+
+      {!section && roots.length > 1 && (
+        <nav className="section-line" aria-label="Ir a una sección">
+          <div>
+            {roots.map((s) => (
+              <button key={s.id} onClick={() => setParams({ s: s.id })}>
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
 
       {error ? (
         <Empty icon="alerta" title="No pudimos cargar el catálogo">

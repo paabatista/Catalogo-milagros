@@ -40,7 +40,7 @@ export const ROLES = {
 }
 
 export const ORDER_STATUS = {
-  nuevo: { label: 'Nuevo', color: '#b9e5f2', icon: 'estrella' },
+  nuevo: { label: 'Nuevo', color: '#b9ddfb', icon: 'estrella' },
   confirmado: { label: 'Confirmado', color: '#9db8e8', icon: 'ok' },
   // El cliente ve "Encargado"; solo el equipo ve que se compró en Oopbuy
   comprado: { label: 'Encargado', staffLabel: 'Comprado en Oopbuy', color: '#cbb2dc', icon: 'bolsa' },

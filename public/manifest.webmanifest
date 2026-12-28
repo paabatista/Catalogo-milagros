@@ -3,7 +3,7 @@
   "short_name": "Shopping Mily",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101114",
-  "theme_color": "#101114",
+  "background_color": "#080808",
+  "theme_color": "#080808",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

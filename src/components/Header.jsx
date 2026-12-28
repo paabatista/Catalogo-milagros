@@ -27,7 +27,7 @@ export default function Header() {
       <div className="container">
         <div className="header-inner glass">
           <Link to="/" className="brand" aria-label="Inicio">
-            <img src="/favicon.svg" alt="" className="brand-logo" />
+            <img src="/logo.svg" alt="" className="brand-logo" />
             <span>
               {first} <em>{rest.join(' ')}</em>
             </span>
