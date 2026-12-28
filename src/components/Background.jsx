@@ -6,7 +6,8 @@ export default function Background() {
   const glow = useRef(null)
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Con las animaciones apagadas en el aparato, la luz solo se mueve al tocar la pantalla
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
     // Punto de reposo: el mismo left/top que tiene .bg-glow en global.css
     const homeX = () => window.innerWidth * 0.5
     const homeY = () => window.innerHeight * 0.36
@@ -34,7 +35,9 @@ export default function Background() {
         raf = requestAnimationFrame(tick)
       }
     }
-    const onMove = (e) => goTo(e.clientX, e.clientY)
+    const onMove = (e) => {
+      if (!(calm.matches && e.pointerType === 'mouse')) goTo(e.clientX, e.clientY)
+    }
     const onTouch = (e) => goTo(e.touches[0].clientX, e.touches[0].clientY)
 
     window.addEventListener('pointermove', onMove, { passive: true })
