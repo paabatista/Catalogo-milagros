@@ -54,12 +54,12 @@
 [data-tone='dama'] { --tone: var(--burgundy); --tone-line: #9c5b6f; --tone-ink: #f6dfe5; }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+/* El fondo va solo en <html>: si <body> también lo tuviera, taparía los degradados y las flores */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; background: var(--carbon); }
 body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
-  background: var(--carbon);
   font-synthesis-weight: none;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
