@@ -184,18 +184,6 @@ export default function Catalog() {
         </button>
       </div>
 
-      {!section && roots.length > 1 && (
-        <nav className="section-line" aria-label="Ir a una sección">
-          <div>
-            {roots.map((s) => (
-              <button key={s.id} onClick={() => setParams({ s: s.id })}>
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </nav>
-      )}
-
       {error ? (
         <Empty icon="alerta" title="No pudimos cargar el catálogo">
           {friendlyError(error)}
