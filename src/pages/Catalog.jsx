@@ -143,10 +143,7 @@ export default function Catalog() {
           <Icon name={sectionIcon(current) || sectionIcon(path[0])} size={34} />
           <div>
             <h2>{current.name}</h2>
-            <small>
-              {path.length > 1 && `${path.slice(0, -1).map((s) => s.name).join(' › ')} · `}
-              {filtered.length === 1 ? '1 producto' : `${filtered.length} productos`}
-            </small>
+            {path.length > 1 && <small>{path.slice(0, -1).map((s) => s.name).join(' › ')}</small>}
           </div>
         </div>
       )}
