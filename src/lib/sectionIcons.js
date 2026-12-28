@@ -27,9 +27,18 @@ export function sectionIcon(s) {
   return is(s.name, /^(nin[oa]s?|bebes?|infantil|kids)\b/) ? 'bebe' : 'flor'
 }
 
-/** Color de la categoría principal: "caballero" (azul navy), "dama" (burgundy) o nada. */
+/** Colores que Mily puede elegir para una sección principal (el color en sí está en global.css). */
+export const TONES = {
+  caballero: 'Azul navy', dama: 'Burgundy', petroleo: 'Azul petróleo', acero: 'Azul acero', esmeralda: 'Verde esmeralda', oliva: 'Verde oliva',
+  ciruela: 'Ciruela', lavanda: 'Lavanda', rosa: 'Rosa viejo', terracota: 'Terracota', cacao: 'Cacao', grafito: 'Gris grafito',
+}
+export const NO_TONE = 'ninguno'
+
+/** Color de la sección principal: el que eligió Mily o, si no ha elegido, navy para Caballero y burgundy para Dama. */
 export function toneOf(sections, id) {
   const root = pathOf(sections, id)[0]
+  if (root?.tone === NO_TONE) return undefined
+  if (TONES[root?.tone]) return root.tone
   if (is(root?.name, /^(caballeros?|hombres?|men)\b/)) return 'caballero'
   if (is(root?.name, /^(damas?|mujer(es)?|women)\b/)) return 'dama'
   return undefined

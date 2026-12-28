@@ -138,7 +138,7 @@ export const backend = {
   },
   async saveSection(storeId, d, sid) {
     const key = sid || id()
-    bucket('sections', storeId)[key] = { id: key, name: d.name, emoji: d.emoji || '', order: Number(d.order) || 0, active: !!d.active, parentId: d.parentId || null }
+    bucket('sections', storeId)[key] = { id: key, name: d.name, emoji: d.emoji || '', order: Number(d.order) || 0, active: !!d.active, parentId: d.parentId || null, ...(d.tone ? { tone: d.tone } : {}) }
     save()
   },
   async deleteSection(storeId, sid) {

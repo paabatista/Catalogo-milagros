@@ -13,7 +13,7 @@ export default function Sections() {
   const { storeId } = useAdmin()
   const toast = useToast()
   const [sections, setSections] = useState(null)
-  const [draft, setDraft] = useState({ name: '', emoji: 'etiqueta' })
+  const [draft, setDraft] = useState({ name: '', emoji: 'etiqueta', tone: '' })
   const [editing, setEditing] = useState(null)
   const [subFor, setSubFor] = useState(null) // id de la sección a la que se le agrega una subcategoría
   const [subDraft, setSubDraft] = useState({ name: '', emoji: '' })
@@ -27,8 +27,8 @@ export default function Sections() {
     e.preventDefault()
     if (!draft.name.trim()) return
     try {
-      await backend.saveSection(storeId, { name: draft.name.trim().slice(0, 40), emoji: draft.emoji, order: nextOrder(null), active: true, parentId: null })
-      setDraft({ name: '', emoji: 'etiqueta' })
+      await backend.saveSection(storeId, { name: draft.name.trim().slice(0, 40), emoji: draft.emoji, tone: draft.tone, order: nextOrder(null), active: true, parentId: null })
+      setDraft({ name: '', emoji: 'etiqueta', tone: '' })
       toast('Sección creada')
     } catch (err) {
       toast(friendlyError(err), 'error')
@@ -93,12 +93,18 @@ export default function Sections() {
       </div>
       <form className="glass card stack" onSubmit={add} style={{ marginBottom: 18 }}>
         <div className="row">
-          <IconPicker value={draft.emoji} onChange={(emoji) => setDraft({ ...draft, emoji })} />
+          <IconPicker
+            value={draft.emoji}
+            onChange={(emoji) => setDraft({ ...draft, emoji })}
+            tone={toneOf([{ id: 'nueva', ...draft }], 'nueva')}
+            onTone={(tone) => setDraft({ ...draft, tone })}
+            label="Elegir ícono y color"
+          />
           <input className="input grow" style={{ width: 'auto' }} placeholder="Nombre de la sección principal" maxLength={40} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
           <button className="btn btn-primary">Agregar</button>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          Para crear subcategorías (por ejemplo dentro de una sección, y dentro de esa otra más), toca <strong>+ Sub</strong> en la sección donde la quieras.
+          Toca el ícono de una sección para cambiar su dibujo y su color; las subcategorías usan el mismo color. Para crear subcategorías (por ejemplo dentro de una sección, y dentro de esa otra más), toca <strong>+ Sub</strong> en la sección donde la quieras.
         </p>
       </form>
 
@@ -115,7 +121,15 @@ export default function Sections() {
             return (
               <div key={s.id} style={{ marginLeft: `min(${s.depth * 28}px, ${s.depth * 6}vw)` }}>
                 <div data-tone={toneOf(all, s.id)} className={`glass order-row section-row ${s.depth ? 'is-sub' : ''}`} style={{ gridTemplateColumns: 'auto 1fr auto auto' }}>
-                  <IconPicker optional={s.depth > 0} value={sectionIcon(s) || 'sub'} onChange={(emoji) => update(s, { emoji })} size={s.depth ? 16 : 20} label={`Cambiar ícono de ${s.name}`} />
+                  <IconPicker
+                    optional={s.depth > 0}
+                    value={sectionIcon(s) || (s.depth ? 'sub' : 'etiqueta')}
+                    onChange={(emoji) => update(s, { emoji })}
+                    tone={toneOf(all, s.id)}
+                    onTone={s.depth ? undefined : (tone) => update(s, { tone })}
+                    size={s.depth ? 16 : 20}
+                    label={s.depth ? `Cambiar ícono de ${s.name}` : `Cambiar ícono y color de ${s.name}`}
+                  />
                   {editing === s.id ? (
                     <input
                       className="input"

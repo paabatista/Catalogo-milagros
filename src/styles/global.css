@@ -50,6 +50,18 @@
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --header-h: 72px;
 }
+/* Colores de sección: cada uno define --tone; el borde y el texto salen de él */
+[data-tone] { --tone-line: color-mix(in srgb, var(--tone) 70%, #fff); --tone-ink: color-mix(in srgb, var(--tone) 14%, #fbf9f5); }
+[data-tone='petroleo'] { --tone: #14474f; }
+[data-tone='acero'] { --tone: #35546b; }
+[data-tone='esmeralda'] { --tone: #1b4d3e; }
+[data-tone='oliva'] { --tone: #4a4e2a; }
+[data-tone='ciruela'] { --tone: #45285a; }
+[data-tone='lavanda'] { --tone: #5b5380; }
+[data-tone='rosa'] { --tone: #84505f; }
+[data-tone='terracota'] { --tone: #7a4029; }
+[data-tone='cacao'] { --tone: #4e382a; }
+[data-tone='grafito'] { --tone: #40444d; }
 [data-tone='caballero'] { --tone: var(--navy); --tone-line: #40618c; --tone-ink: #d5e3f4; }
 [data-tone='dama'] { --tone: var(--burgundy); --tone-line: #9c5b6f; --tone-ink: #f6dfe5; }
 
@@ -552,16 +564,25 @@ option { background: var(--panel); color: var(--ink); }
   border: 1px solid var(--line-2); background: var(--surface-2); transition: border-color 0.2s, background 0.2s;
 }
 .icon-picker-btn:hover, .icon-picker-btn[aria-expanded='true'] { border-color: var(--gold); }
-.section-row[data-tone] .icon-picker-btn { background: var(--tone); border-color: var(--tone-line); color: var(--tone-ink); }
+.section-row[data-tone] .icon-picker-btn, .icon-picker[data-tone] .icon-picker-btn { background: var(--tone); border-color: var(--tone-line); color: var(--tone-ink); }
 .section-row.is-sub .icon-picker-btn { width: 36px; height: 36px; }
 .icon-picker-pop {
+  scroll-margin: 90px 0 110px;
   position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(6, 40px); gap: 4px; padding: 8px;
   border-radius: var(--radius); border: 1px solid var(--line-2); background: #1f2227; box-shadow: var(--shadow-lg);
 }
-.icon-picker-pop button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
-.icon-picker-pop button:hover { background: var(--surface-3); }
-.icon-picker-pop button.active { background: var(--ice); color: var(--carbon); }
+.icon-picker-pop > button:not(.btn) { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+.icon-picker-pop > button:not(.btn):hover { background: var(--surface-3); }
+.icon-picker-pop > button.active { background: var(--ice); color: var(--carbon); }
+.icon-picker-title { grid-column: 1 / -1; padding: 4px 4px 0; font-size: 0.8rem; color: var(--ink-2); }
+.icon-picker-pop > button.swatch:not(.btn) { border: 1px solid var(--tone-line, var(--line-2)); background: var(--tone, transparent); color: var(--ivory); }
+.icon-picker-pop > button.swatch-none:not(.btn) { background: transparent; border-color: var(--line-2); }
+.icon-picker-pop > button.swatch:not(.btn):hover { border-color: var(--ivory); }
+.icon-picker-pop > button.swatch.active:not(.btn) { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.icon-picker-pop .icon-picker-done { grid-column: 1 / -1; margin-top: 4px; }
 
 .footer .sep { display: inline-block; width: 22px; height: 1px; margin: 0 10px; vertical-align: middle; background: var(--gold); }
 /* El vidrio crea su propia capa: la tarjeta con el selector abierto va por encima */
 .glass:has(.icon-picker-pop) { position: relative; z-index: 20; }
+/* En la última sección, deja espacio para que la barra de abajo no tape el selector */
+@media (max-width: 900px) { .admin:has(.icon-picker-pop) { padding-bottom: 520px; } }
