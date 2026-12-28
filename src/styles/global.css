@@ -243,7 +243,7 @@ option { background: var(--panel); color: var(--ink); }
 .chips-main .chip:hover { border-color: var(--ice); box-shadow: var(--halo); }
 .chips-main .chip.active { background: var(--ice); border-color: var(--ice); }
 .chips-main .chip.active .icon { color: inherit; }
-/* Con color propio solo si Mily lo eligió en el panel */
+/* Caballero (navy), Dama (burgundy) y las que Mily coloree llevan su propio color */
 .chips-main .chip[data-tone] { background: var(--tone); border-color: var(--tone-line); color: var(--tone-ink); }
 .chips-main .chip[data-tone] .icon { color: inherit; }
 .chips-main .chip[data-tone].active { color: var(--pearl); border-color: var(--ice); box-shadow: var(--halo); }
